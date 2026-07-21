@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import {
-  Sparkles,
   Menu,
   X,
   MapPin,
@@ -62,13 +61,12 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-brand-green/10 bg-brand-cream/90 backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <Link to="/" className="flex min-w-0 items-center gap-2">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-green text-brand-gold">
-              <Sparkles className="h-5 w-5" />
-            </span>
-            <span className="truncate font-display text-2xl font-black tracking-tight text-brand-green">
-              De Blije Knip
-            </span>
+          <Link to="/" className="flex min-w-0 items-center">
+            <img
+              src="/images/logo-de-blije-knip.png"
+              alt="De Blije Knip"
+              className="h-12 w-auto sm:h-14"
+            />
           </Link>
 
           {/* Search bar */}
@@ -170,11 +168,12 @@ export function Footer() {
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-gold text-brand-gold-foreground">
-                <Sparkles className="h-5 w-5" />
-              </span>
-              <span className="font-display text-2xl font-black text-brand-gold">De Blije Knip</span>
+            <div className="inline-flex items-center rounded-2xl bg-brand-cream px-3 py-2">
+              <img
+                src="/images/logo-de-blije-knip.png"
+                alt="De Blije Knip"
+                className="h-14 w-auto"
+              />
             </div>
             <p className="mt-4 text-sm font-semibold leading-relaxed text-brand-cream/70">
               De gezelligste speelgoedwinkel van Krommenie. Voor jong, oud en alles daartussenin.
