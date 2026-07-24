@@ -8,7 +8,6 @@ import {
   Instagram,
   Facebook,
   Music2,
-  Star,
   Search,
   Heart,
   ShoppingBasket,
@@ -29,27 +28,21 @@ export const NAV = [
 
 export function TopBar() {
   const items = [
-    { Icon: Truck, text: "Op werkdagen besteld, dezelfde dag klaar in Krommenie" },
+    { Icon: Truck, text: "Bestelling boven €50 gratis verzending" },
     { Icon: Store, text: "Gratis ophalen in de winkel" },
     { Icon: BadgeCheck, text: "Wekelijks nieuw & unieke items" },
   ];
   return (
     <div className="hidden bg-brand-green-deep text-brand-cream md:block">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-6 px-6 py-2 text-xs font-semibold lg:px-8">
-        <ul className="flex items-center gap-6">
+      <div className="mx-auto flex max-w-7xl items-center px-6 py-2 text-xs font-semibold lg:px-8">
+        <ul className="flex w-full items-center justify-between gap-4">
           {items.map(({ Icon, text }) => (
             <li key={text} className="flex items-center gap-2">
-              <Icon className="h-3.5 w-3.5 text-brand-gold" />
+              <Icon className="h-3.5 w-3.5 animate-bounce text-brand-gold [animation-duration:2s]" />
               <span className="text-brand-cream/85">{text}</span>
             </li>
           ))}
         </ul>
-        <div className="flex items-center gap-1 text-brand-gold">
-          {[1, 2, 3, 4, 5].map((i) => (
-            <Star key={i} className="h-3 w-3 fill-brand-gold" />
-          ))}
-          <span className="ml-1 font-bold text-brand-cream/85">4,9 · Google</span>
-        </div>
       </div>
     </div>
   );
