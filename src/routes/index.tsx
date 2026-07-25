@@ -22,7 +22,7 @@ import {
 } from "lucide-react";
 import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
-import { PRODUCTS } from "@/data/catalog";
+import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -366,9 +366,26 @@ function PromoTiles({ id }: { id?: string }) {
 
 /* ---------- Recommended product carousel ---------- */
 function ProductCarousel({ id }: { id?: string }) {
+  const { products, isLoading, isError } = useShopifyShowcase("home", 8);
+
+  // Hide entirely until there is at least one live showcase:home product.
+  if (isLoading) {
+    return (
+      <section id={id} className="px-4 py-6 sm:px-6 lg:px-8">
+        <p className="mx-auto max-w-7xl text-sm font-semibold text-brand-ink/45">
+          Producten laden…
+        </p>
+      </section>
+    );
+  }
+
+  if (isError || products.length === 0) {
+    return null;
+  }
+
   return (
     <Carousel id={id} eyebrow="Aanbevolen voor jou" title="Nieuw & populair in de winkel">
-      {PRODUCTS.slice(0, 8).map((product) => (
+      {products.map((product) => (
         <div key={product.id} className="w-56 shrink-0 snap-start sm:w-64">
           <ProductCard product={product} />
         </div>
@@ -495,4 +512,3 @@ function Surprise() {
     </section>
   );
 }
-

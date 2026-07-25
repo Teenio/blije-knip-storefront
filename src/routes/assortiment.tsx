@@ -3,15 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, SlidersHorizontal, X, RotateCcw } from "lucide-react";
 import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
+import { CatalogStatusMessage } from "@/components/catalog-status";
 import {
   AGE_OPTIONS,
   CATEGORY_OPTIONS,
-  PRODUCTS,
   SORT_OPTIONS,
   sortProducts,
   type Product,
   type SortKey,
 } from "@/data/catalog";
+import { useShopifyShowcase } from "@/hooks/use-shopify-products";
+import { hasShopifyConfig } from "@/lib/shopify";
 
 type AssortSearch = {
   categorie?: string[];
@@ -56,6 +58,7 @@ export const Route = createFileRoute("/assortiment")({
 function AssortimentPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const { products: catalog, isLoading, isError, error } = useShopifyShowcase("assortiment");
 
   const categorie = search.categorie ?? [];
   const leeftijd = search.leeftijd ?? [];
@@ -72,9 +75,7 @@ function AssortimentPage() {
 
   const toggleValue = (key: "categorie" | "leeftijd", value: string) => {
     const current = (key === "categorie" ? categorie : leeftijd) as string[];
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     setSearch({ [key]: next.length ? next : undefined } as Partial<AssortSearch>);
   };
 
@@ -90,12 +91,16 @@ function AssortimentPage() {
 
   // Products passing every filter EXCEPT age (used for live age counts).
   const preAge = useMemo(
-    () => filterProducts(PRODUCTS, { categorie, min: search.min, max: search.max }),
-    [categorie, search.min, search.max],
+    () => filterProducts(catalog, { categorie, min: search.min, max: search.max }),
+    [catalog, categorie, search.min, search.max],
   );
 
   const filtered = useMemo(
-    () => sortProducts(preAge.filter((p) => !leeftijd.length || leeftijd.includes(p.age)), sort),
+    () =>
+      sortProducts(
+        preAge.filter((p) => !leeftijd.length || leeftijd.includes(p.age)),
+        sort,
+      ),
     [preAge, leeftijd, sort],
   );
 
@@ -105,7 +110,8 @@ function AssortimentPage() {
     return counts;
   }, [preAge]);
 
-  const activeCount = categorie.length + leeftijd.length + (search.min != null || search.max != null ? 1 : 0);
+  const activeCount =
+    categorie.length + leeftijd.length + (search.min != null || search.max != null ? 1 : 0);
 
   // Reset to first page whenever the result set changes.
   useEffect(() => {
@@ -189,7 +195,8 @@ function AssortimentPage() {
                     value={sort}
                     onChange={(e) =>
                       setSearch({
-                        sort: e.target.value === "relevantie" ? undefined : (e.target.value as SortKey),
+                        sort:
+                          e.target.value === "relevantie" ? undefined : (e.target.value as SortKey),
                       })
                     }
                     className="rounded-full border-2 border-brand-green bg-brand-cream px-4 py-2 text-sm font-bold text-brand-green focus:outline-none focus:ring-2 focus:ring-brand-gold"
@@ -206,7 +213,10 @@ function AssortimentPage() {
 
             {/* Category pills */}
             <div className="mt-5 flex flex-wrap gap-2">
-              <PillButton active={categorie.length === 0} onClick={() => setSearch({ categorie: undefined })}>
+              <PillButton
+                active={categorie.length === 0}
+                onClick={() => setSearch({ categorie: undefined })}
+              >
                 Alles
               </PillButton>
               {CATEGORY_OPTIONS.map((cat) => (
@@ -221,7 +231,17 @@ function AssortimentPage() {
             </div>
 
             {/* Grid */}
-            {pageItems.length > 0 ? (
+            {!hasShopifyConfig() || isLoading || isError || catalog.length === 0 ? (
+              <div className="mt-6">
+                <CatalogStatusMessage
+                  isLoading={isLoading}
+                  isError={isError}
+                  error={error instanceof Error ? error : null}
+                  empty={!isLoading && !isError && catalog.length === 0}
+                  emptyHint="Voeg in Shopify de tag showcase:assortiment toe aan producten (plus categorie:… / leeftijd:…)."
+                />
+              </div>
+            ) : pageItems.length > 0 ? (
               <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
                 {pageItems.map((p) => (
                   <ProductCard key={p.id} product={p} />
@@ -447,14 +467,22 @@ function CheckRow({
         }`}
       >
         {checked && (
-          <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.5}>
+          <svg
+            viewBox="0 0 12 12"
+            className="h-3 w-3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.5}
+          >
             <path d="M2.5 6.5L5 9l4.5-5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
       </span>
       <input type="checkbox" checked={checked} onChange={onChange} className="sr-only" />
       <span className="flex-1">{label}</span>
-      {count !== undefined && <span className="text-xs font-bold text-brand-ink/40">({count})</span>}
+      {count !== undefined && (
+        <span className="text-xs font-bold text-brand-ink/40">({count})</span>
+      )}
     </label>
   );
 }

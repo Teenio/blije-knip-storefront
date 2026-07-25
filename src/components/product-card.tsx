@@ -2,21 +2,15 @@ import { Link } from "@tanstack/react-router";
 import { Heart, ShoppingBasket } from "lucide-react";
 import { formatPrice, type Product } from "@/data/catalog";
 
-export function ProductCard({
-  product,
-  className = "",
-}: {
-  product: Product;
-  className?: string;
-}) {
-  const { name, price, oldPrice, tag, image, category } = product;
+export function ProductCard({ product, className = "" }: { product: Product; className?: string }) {
+  const { name, price, oldPrice, tag, image } = product;
   return (
     <article
       className={`group flex flex-col overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-card shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-gold hover:shadow-xl ${className}`}
     >
       <Link
-        to="/assortiment"
-        search={{ categorie: [category] }}
+        to="/product/$id"
+        params={{ id: product.id }}
         className="relative block aspect-square overflow-hidden bg-white"
       >
         <img
@@ -41,8 +35,8 @@ export function ProductCard({
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <Link
-          to="/assortiment"
-          search={{ categorie: [category] }}
+          to="/product/$id"
+          params={{ id: product.id }}
           className="line-clamp-2 min-h-[2.75rem] text-sm font-bold text-brand-ink transition-colors hover:text-brand-green"
         >
           {name}
