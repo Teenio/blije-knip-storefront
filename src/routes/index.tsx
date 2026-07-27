@@ -11,18 +11,16 @@ import {
   ChevronRight,
   Baby,
   Puzzle,
-  Palette,
-  Car,
   Crown,
-  Dices,
   Blocks,
   Flame,
   PartyPopper,
   Tag,
 } from "lucide-react";
-import { Footer, Header, TopBar } from "@/components/site-chrome";
+import { Footer, Header, TopBar, STORE_MAPS_URL } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
+import { AGE_OPTIONS } from "@/data/catalog";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -75,7 +73,7 @@ function HeroBanner() {
               Ontdek de leukste verrassingen bij De Blije Knip!
             </h1>
             <p className="mt-5 text-lg font-semibold text-brand-cream/90 sm:text-xl">
-              Speelgoed, trends & Vinted verrassingspakketten — vers uit Krommenie.
+              Speelgoed, trends & mysterypakketten — vers uit Krommenie.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 md:justify-start">
               <a
@@ -193,13 +191,6 @@ const CATEGORIES = [
   { icon: Tag, title: "Actie!", tint: "sky", desc: "Elke week nieuwe deals" },
   { icon: Sparkles, title: "Nieuw", tint: "gold", desc: "Vers binnen", sort: "nieuw" as const },
   {
-    icon: Crown,
-    title: "Voor de fans",
-    tint: "green",
-    desc: "Merch & collectibles",
-    param: "Funko Pop",
-  },
-  {
     icon: Blocks,
     title: "LEGO®",
     tint: "gold",
@@ -232,9 +223,6 @@ const CATEGORIES = [
     param: "Labubu",
   },
   { icon: Puzzle, title: "Puzzels", tint: "sky", desc: "Voor jong & oud" },
-  { icon: Car, title: "Voertuigen", tint: "gold", desc: "Auto's & meer" },
-  { icon: Palette, title: "Creatief", tint: "green", desc: "Knutselen & tekenen" },
-  { icon: Dices, title: "Spellen", tint: "sky", desc: "Familiefavorieten" },
   { icon: Baby, title: "Baby & Peuter", tint: "gold", desc: "0 – 3 jaar", param: "Poppen" },
 ];
 
@@ -395,19 +383,6 @@ function ProductCarousel({ id }: { id?: string }) {
 }
 
 /* ---------- Age filters carousel ---------- */
-const AGES = [
-  "0 – 12 maanden",
-  "12 – 18 maanden",
-  "1,5 – 3 jaar",
-  "3 – 4 jaar",
-  "4 – 6 jaar",
-  "6 – 8 jaar",
-  "8 – 10 jaar",
-  "10 – 12 jaar",
-  "12+ jaar",
-  "Volwassenen",
-];
-
 function AgeFilters({ id }: { id?: string }) {
   return (
     <section id={id} className="px-4 py-10 sm:px-6 lg:px-8">
@@ -423,16 +398,17 @@ function AgeFilters({ id }: { id?: string }) {
           </div>
         </div>
         <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {AGES.map((age) => (
-            <a
+          {AGE_OPTIONS.map((age) => (
+            <Link
               key={age}
-              href="#"
+              to="/assortiment"
+              search={{ leeftijd: [age] }}
               className="group flex shrink-0 snap-start items-center gap-2 rounded-2xl border-2 border-brand-green/15 bg-brand-gold-soft/60 px-6 py-4 text-sm font-black text-brand-green transition-all hover:-translate-y-0.5 hover:border-brand-gold hover:bg-brand-gold"
             >
               <Star className="h-4 w-4 text-brand-gold-foreground/70 group-hover:text-brand-gold-foreground" />
               {age}
               <Star className="h-4 w-4 text-brand-gold-foreground/70 group-hover:text-brand-gold-foreground" />
-            </a>
+            </Link>
           ))}
         </div>
       </div>
@@ -464,8 +440,8 @@ function Surprise() {
                 Onze Bekende Mysterypakketten!
               </h2>
               <p className="mt-5 max-w-xl text-base font-semibold leading-relaxed text-brand-ink/80 sm:text-lg">
-                Scoor jouw ongeopende Vinted- of bol.com-retourpakket. Een geweldige ervaring voor
-                jezelf of als uniek cadeau!{" "}
+                Ontdek onze mysterypakketten vol nieuwe producten en verrassingen. Elke keer iets
+                anders — leuk voor jezelf of als uniek cadeau!{" "}
                 <span className="text-brand-green">Slechts €2,79 per 100 gram.</span>
               </p>
               <p className="mt-4 flex items-center gap-2 text-sm font-bold text-brand-ink/70">
@@ -475,10 +451,12 @@ function Surprise() {
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
                 <a
-                  href="#contact"
+                  href={STORE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="group inline-flex items-center gap-2 rounded-full bg-brand-green px-7 py-4 text-base font-bold text-brand-gold shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)]"
                 >
-                  Kom langs in de winkel
+                  Route naar de winkel
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </a>
               </div>

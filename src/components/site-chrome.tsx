@@ -17,14 +17,63 @@ import {
   BadgeCheck,
 } from "lucide-react";
 
-export const NAV = [
-  { label: "Categorieën", href: "/#assortiment" },
-  { label: "Nieuw", href: "/#nieuw" },
-  { label: "Acties", href: "/#acties" },
-  { label: "Leeftijden", href: "/#leeftijden" },
-  { label: "Verrassingspakketten", href: "/#verrassingspakketten" },
-  { label: "Winkel", href: "/#contact" },
+export const STORE_MAPS_URL =
+  "https://www.google.com/maps/dir/?api=1&destination=Heiligeweg+95B,+1561+DG+Krommenie";
+
+type NavItem =
+  | { label: string; kind: "hash"; href: string }
+  | { label: string; kind: "route"; to: "/assortiment"; search?: { badge?: string } }
+  | { label: string; kind: "external"; href: string };
+
+export const NAV: NavItem[] = [
+  { label: "Categorieën", kind: "hash", href: "/#assortiment" },
+  { label: "Nieuw", kind: "route", to: "/assortiment", search: { badge: "Nieuw" } },
+  { label: "Acties", kind: "hash", href: "/#acties" },
+  { label: "Leeftijden", kind: "hash", href: "/#leeftijden" },
+  { label: "Verrassingspakketten", kind: "hash", href: "/#verrassingspakketten" },
 ];
+
+const navLinkClass =
+  "rounded-full px-4 py-1.5 text-sm font-bold text-brand-ink/80 transition-colors hover:bg-brand-green-soft hover:text-brand-green";
+
+const navMobileClass =
+  "rounded-xl px-3 py-2.5 text-sm font-bold text-brand-ink/80 hover:bg-brand-green-soft hover:text-brand-green";
+
+function NavLink({
+  item,
+  className,
+  onNavigate,
+}: {
+  item: NavItem;
+  className: string;
+  onNavigate?: () => void;
+}) {
+  if (item.kind === "route") {
+    return (
+      <Link to={item.to} search={item.search} className={className} onClick={onNavigate}>
+        {item.label}
+      </Link>
+    );
+  }
+  if (item.kind === "external") {
+    return (
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        onClick={onNavigate}
+      >
+        {item.label}
+      </a>
+    );
+  }
+  return (
+    <a href={item.href} className={className} onClick={onNavigate}>
+      {item.label}
+    </a>
+  );
+}
 
 export function TopBar() {
   const items = [
@@ -100,13 +149,7 @@ export function Header() {
         {/* Nav row */}
         <nav className="mt-3 hidden items-center gap-1 overflow-x-auto md:flex">
           {NAV.map((n) => (
-            <a
-              key={n.href}
-              href={n.href}
-              className="rounded-full px-4 py-1.5 text-sm font-bold text-brand-ink/80 transition-colors hover:bg-brand-green-soft hover:text-brand-green"
-            >
-              {n.label}
-            </a>
+            <NavLink key={n.label} item={n} className={navLinkClass} />
           ))}
         </nav>
       </div>
@@ -115,14 +158,12 @@ export function Header() {
         <div className="border-t border-brand-green/10 bg-brand-cream md:hidden">
           <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3">
             {NAV.map((n) => (
-              <a
-                key={n.href}
-                href={n.href}
-                onClick={() => setOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-bold text-brand-ink/80 hover:bg-brand-green-soft hover:text-brand-green"
-              >
-                {n.label}
-              </a>
+              <NavLink
+                key={n.label}
+                item={n}
+                className={navMobileClass}
+                onNavigate={() => setOpen(false)}
+              />
             ))}
           </div>
         </div>

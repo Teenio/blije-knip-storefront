@@ -79,21 +79,25 @@ export async function storefrontFetch<T>(
     if (!res.ok) return null;
 
     const json = (await res.json()) as GraphQLResponse<T>;
-    if (json.errors?.length) return null;
-    return json.data ?? null;
+    if (json.errors?.length && import.meta.env.DEV) {
+      console.warn("[shopify] GraphQL errors:", json.errors);
+    }
+    // Prefer usable data even when Shopify returns non-fatal field errors.
+    if (json.data != null) return json.data;
+    return null;
   } catch {
     return null;
   }
 }
 
-const PRODUCT_FIELDS = `
+/** Listing / PDP fields — no inventory (Buy Button tokens often lack that scope). */
+const PRODUCT_LIST_FIELDS = `
   id
   handle
   title
   description
   tags
   availableForSale
-  totalInventory
   featuredImage {
     url
     altText
@@ -113,7 +117,6 @@ const PRODUCT_FIELDS = `
   variants(first: 25) {
     nodes {
       availableForSale
-      quantityAvailable
       price {
         amount
       }
@@ -138,7 +141,7 @@ export async function fetchAllProducts(): Promise<ShopifyProductNode[] | null> {
           endCursor
         }
         nodes {
-          ${PRODUCT_FIELDS}
+          ${PRODUCT_LIST_FIELDS}
         }
       }
     }
@@ -177,7 +180,7 @@ export async function fetchProductByHandle(handle: string): Promise<ShopifyProdu
   const query = `
     query ProductByHandle($handle: String!) {
       product(handle: $handle) {
-        ${PRODUCT_FIELDS}
+        ${PRODUCT_LIST_FIELDS}
       }
     }
   `;
