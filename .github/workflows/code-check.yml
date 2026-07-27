@@ -2,9 +2,8 @@
 
 on:
   push: 
-    branches: [main]
   pull_request:
-    branches: [main]
+    
 
 jobs:
   code-check:
@@ -16,13 +15,13 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 24
+          node-version: 22
           cache: 'npm'
         
       - name: install dependencies
         run: npm ci 
 
-      - name: run linter
+      - name: lint
         run: npm run lint
 
       - name: Check typescript
@@ -30,9 +29,9 @@ jobs:
 
       - name: build the project
         run: npm run build
-        env: 
-          - VITE_SHOPIFY_STORE_DOMAIN
-          - VITE_SHOPIFY_STOREFRONT_TOKEN
+        env:
+          VITE_SHOPIFY_STORE_DOMAIN: ${{ secrets.VITE_SHOPIFY_STORE_DOMAIN }}
+          VITE_SHOPIFY_STOREFRONT_TOKEN: ${{ secrets.VITE_SHOPIFY_STOREFRONT_TOKEN }}
         
 
           
