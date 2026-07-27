@@ -1,20 +1,34 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Truck, Store, RotateCcw } from "lucide-react";
 import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { StockBadge } from "@/components/stock-badge";
-import { ShopifyBuyButton } from "@/components/shopify-buy-button";
+import { AddToCartButton } from "@/components/add-to-cart-button";
 import { CatalogStatusMessage } from "@/components/catalog-status";
-import { formatPrice } from "@/data/catalog";
-import { useShopifyProductByHandle } from "@/hooks/use-shopify-products";
+import { ProductGallery } from "@/components/product-gallery";
+import {
+  AverageStars,
+  getPlaceholderReviewSummary,
+  ProductReviews,
+} from "@/components/product-reviews";
+import { ProductCard } from "@/components/product-card";
+import { formatPrice, getSimilarProducts, type Product } from "@/data/catalog";
+import { useShopifyProductByHandle, useShopifyProducts } from "@/hooks/use-shopify-products";
 import { hasShopifyConfig } from "@/lib/shopify";
 
 export const Route = createFileRoute("/product/$id")({
   component: ProductPage,
 });
 
+const USPS = [
+  { Icon: Store, text: "Gratis ophalen in de winkel" },
+  { Icon: Truck, text: "Bestelling boven €50 gratis verzending" },
+  { Icon: RotateCcw, text: "Binnen 14 dagen retourneren" },
+];
+
 function ProductPage() {
   const { id } = Route.useParams();
   const { data: product, isLoading, isError, error } = useShopifyProductByHandle(id);
+  const { data: allProducts = [] } = useShopifyProducts();
 
   if (!hasShopifyConfig() || isLoading || isError) {
     return (
@@ -57,6 +71,11 @@ function ProductPage() {
     );
   }
 
+  const gallery = product.images?.length ? product.images : [product.image];
+  const similar = getSimilarProducts(allProducts, product, 8);
+  const { average, count } = getPlaceholderReviewSummary();
+  const averageLabel = average.toFixed(1).replace(".", ",");
+
   return (
     <div className="min-h-screen bg-brand-cream text-brand-ink">
       <TopBar />
@@ -75,31 +94,29 @@ function ProductPage() {
           <span className="text-brand-green">{product.name}</span>
         </nav>
 
-        <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:items-start">
-          <div>
-            <div className="overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-white shadow-sm">
-              <img
-                src={product.image}
-                alt={product.name}
-                className="aspect-square w-full object-cover"
-              />
-            </div>
-            <StockBadge shopifyProductId={product.shopifyProductId} />
+        {/* Main: gallery + details */}
+        <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:items-start motion-safe:animate-[pdpIn_0.45s_ease-out]">
+          <div className="rounded-3xl shadow-[0_12px_40px_-18px_rgba(31,92,58,0.35)]">
+            <ProductGallery images={gallery} alt={product.name} badge={product.tag} />
           </div>
 
           <div>
-            {product.tag && (
-              <span className="inline-block rounded-full bg-brand-gold px-3 py-1 text-[10px] font-black uppercase tracking-wider text-brand-gold-foreground">
-                {product.tag}
-              </span>
-            )}
-            <h1 className="mt-3 font-display text-3xl font-black text-brand-green sm:text-4xl">
+            <h1 className="font-display text-3xl font-black leading-tight text-brand-green sm:text-4xl">
               {product.name}
             </h1>
             <p className="mt-2 text-sm font-semibold text-brand-ink/55">
               {product.category}
               {product.age ? ` · ${product.age}` : null}
             </p>
+            <div
+              className="mt-2 flex flex-wrap items-center gap-2"
+              aria-label={`${averageLabel} van 5 sterren, ${count} reviews`}
+            >
+              <AverageStars average={average} size="md" />
+              <span className="text-sm font-semibold text-brand-ink/60">
+                {averageLabel} · {count} reviews
+              </span>
+            </div>
 
             <div className="mt-5 flex items-baseline gap-3">
               {product.oldPrice != null && (
@@ -107,25 +124,82 @@ function ProductPage() {
                   {formatPrice(product.oldPrice)}
                 </span>
               )}
-              <span className="font-display text-4xl font-black text-brand-green">
+              <span className="font-display text-4xl font-black text-brand-ink">
                 {formatPrice(product.price)}
               </span>
             </div>
 
-            {product.description && (
-              <p className="mt-6 max-w-prose text-base font-medium leading-relaxed text-brand-ink/75">
-                {product.description}
-              </p>
-            )}
+            <ul className="mt-6 space-y-2.5 rounded-2xl border-2 border-brand-green/10 bg-white/70 p-4 shadow-sm">
+              {USPS.map(({ Icon, text }) => (
+                <li key={text} className="flex items-center gap-2.5 text-sm font-semibold text-brand-ink/80">
+                  <Icon className="h-4 w-4 shrink-0 text-brand-green" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+            <StockBadge shopifyProductId={product.shopifyProductId} />
 
-            <div className="mt-8">
-              <ShopifyBuyButton shopifyProductId={product.shopifyProductId} />
+            <div className="mt-6">
+              <AddToCartButton variantId={product.variantId} />
+            </div>
+
+            <div className="mt-8 border-t border-brand-green/10 pt-6">
+              <h2 className="font-display text-xl font-black text-brand-green sm:text-2xl">
+                Omschrijving
+              </h2>
+              {product.description ? (
+                <p className="mt-3 whitespace-pre-line text-sm font-medium leading-relaxed text-brand-ink/75 sm:text-base">
+                  {stripHtml(product.description)}
+                </p>
+              ) : (
+                <p className="mt-3 text-sm font-semibold text-brand-ink/50">
+                  Geen omschrijving beschikbaar.
+                </p>
+              )}
             </div>
           </div>
         </div>
+
+        <ProductReviews />
+
+        <SimilarProducts products={similar} />
       </main>
 
       <Footer />
     </div>
   );
+}
+
+function SimilarProducts({ products }: { products: Product[] }) {
+  if (!products.length) return null;
+
+  return (
+    <section className="mt-12 border-t border-brand-green/10 pt-10 pb-8">
+      <h2 className="font-display text-2xl font-black text-brand-green sm:text-3xl">
+        Vergelijkbare producten
+      </h2>
+      <p className="mt-2 text-sm font-semibold text-brand-ink/50">
+        Uit dezelfde categorie — populair eerst
+      </p>
+      <div className="mt-6 -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {products.map((p) => (
+          <div key={p.id} className="w-56 shrink-0 snap-start sm:w-64">
+            <ProductCard product={p} />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function stripHtml(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .trim();
 }

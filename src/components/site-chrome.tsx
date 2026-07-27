@@ -16,6 +16,7 @@ import {
   Store,
   BadgeCheck,
 } from "lucide-react";
+import { useCart } from "@/lib/cart";
 
 export const STORE_MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=Heiligeweg+95B,+1561+DG+Krommenie";
@@ -99,6 +100,7 @@ export function TopBar() {
 
 export function Header() {
   const [open, setOpen] = useState(false);
+  const { open: openCart, itemCount } = useCart();
   return (
     <header className="sticky top-0 z-40 border-b border-brand-green/10 bg-brand-cream/90 backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
@@ -133,7 +135,11 @@ export function Header() {
             <IconBtn label="Account">
               <User className="h-5 w-5" />
             </IconBtn>
-            <IconBtn label="Winkelmand" badge="0">
+            <IconBtn
+              label="Winkelmand"
+              badge={itemCount > 0 ? String(itemCount > 99 ? "99+" : itemCount) : undefined}
+              onClick={openCart}
+            >
               <ShoppingBasket className="h-5 w-5" />
             </IconBtn>
             <button
@@ -176,19 +182,23 @@ function IconBtn({
   children,
   label,
   badge,
+  onClick,
 }: {
   children: React.ReactNode;
   label: string;
   badge?: string;
+  onClick?: () => void;
 }) {
   return (
     <button
+      type="button"
       aria-label={label}
+      onClick={onClick}
       className="relative grid h-10 w-10 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft"
     >
       {children}
       {badge && (
-        <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-brand-gold text-[10px] font-black text-brand-gold-foreground">
+        <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand-gold px-0.5 text-[10px] font-black text-brand-gold-foreground">
           {badge}
         </span>
       )}

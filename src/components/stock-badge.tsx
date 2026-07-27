@@ -7,6 +7,13 @@ type Status =
   | { kind: "inStock"; quantity: number | null }
   | { kind: "soldOut" };
 
+function stockDotClass(quantity: number | null): string {
+  if (quantity == null) return "bg-emerald-500";
+  if (quantity >= 10) return "bg-emerald-500";
+  if (quantity >= 4) return "bg-amber-400";
+  return "bg-red-500";
+}
+
 export function StockBadge({ shopifyProductId }: { shopifyProductId?: string }) {
   const [status, setStatus] = useState<Status>({ kind: "loading" });
 
@@ -48,7 +55,7 @@ export function StockBadge({ shopifyProductId }: { shopifyProductId?: string }) 
 
   if (status.kind === "loading") {
     return (
-      <p className="mt-3 h-5 w-40 animate-pulse rounded bg-brand-green/10 text-sm" aria-hidden />
+      <p className="mt-3 h-5 w-44 animate-pulse rounded bg-brand-green/10 text-sm" aria-hidden />
     );
   }
 
@@ -57,14 +64,24 @@ export function StockBadge({ shopifyProductId }: { shopifyProductId?: string }) 
   }
 
   if (status.kind === "soldOut") {
-    return <p className="mt-3 text-sm font-bold text-brand-ink/45">Uitverkocht</p>;
-  }
-
-  if (status.quantity != null) {
     return (
-      <p className="mt-3 text-sm font-bold text-brand-green">Nog {status.quantity} op voorraad</p>
+      <p className="mt-3 flex items-center gap-2 text-sm font-bold text-brand-ink/55">
+        <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden />
+        Uitverkocht
+      </p>
     );
   }
 
-  return <p className="mt-3 text-sm font-bold text-brand-green">Op voorraad</p>;
+  const label =
+    status.quantity != null ? `Nog ${status.quantity} op voorraad` : "Op voorraad";
+
+  return (
+    <p className="mt-3 flex items-center gap-2 text-sm font-bold text-brand-ink/80">
+      <span
+        className={`h-2 w-2 shrink-0 rounded-full ${stockDotClass(status.quantity)}`}
+        aria-hidden
+      />
+      {label}
+    </p>
+  );
 }

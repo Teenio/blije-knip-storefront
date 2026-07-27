@@ -7,11 +7,14 @@ export type Product = {
   price: number;
   oldPrice?: number;
   image: string;
+  images?: string[];
   category: string;
   age: string;
   tag?: string;
   /** Shopify Admin / Buy Button product id (numeric string) */
   shopifyProductId?: string;
+  /** First available variant GID for Storefront Cart */
+  variantId?: string;
   description?: string;
   showAssortiment?: boolean;
   showHome?: boolean;
@@ -82,22 +85,34 @@ function parseAmount(amount: string | undefined): number {
 
 export function mapShopifyProduct(node: ShopifyProductNode): Product {
   const parsed = parseShopifyTags(node.tags ?? []);
-  const variant = node.variants?.nodes?.[0];
+  const variants = node.variants?.nodes ?? [];
+  const variant = variants.find((v) => v.availableForSale) ?? variants[0];
   const price = parseAmount(variant?.price?.amount ?? node.priceRange.minVariantPrice.amount);
   const compareAt = parseAmount(
     variant?.compareAtPrice?.amount ?? node.compareAtPriceRange?.minVariantPrice?.amount,
   );
+
+  const fromGallery = (node.images?.nodes ?? []).map((img) => img.url).filter(Boolean);
+  const featured = node.featuredImage?.url;
+  const images = Array.from(
+    new Set([...(featured ? [featured] : []), ...fromGallery, PLACEHOLDER_IMAGE].filter(Boolean)),
+  );
+  // Drop placeholder if we have real images
+  const realImages =
+    images.length > 1 ? images.filter((url) => url !== PLACEHOLDER_IMAGE) : images;
 
   return {
     id: node.handle,
     name: node.title,
     price,
     oldPrice: compareAt > price ? compareAt : undefined,
-    image: node.featuredImage?.url || PLACEHOLDER_IMAGE,
+    image: realImages[0] || PLACEHOLDER_IMAGE,
+    images: realImages,
     category: parsed.category,
     age: parsed.age,
     tag: parsed.tag,
     shopifyProductId: numericIdFromGid(node.id),
+    variantId: variant?.id,
     description: node.description?.trim() || undefined,
     showAssortiment: parsed.showAssortiment,
     showHome: parsed.showHome,
@@ -107,6 +122,21 @@ export function mapShopifyProduct(node: ShopifyProductNode): Product {
 export function filterByShowcase(products: Product[], showcase: ShowcaseKey): Product[] {
   if (showcase === "home") return products.filter((p) => p.showHome);
   return products.filter((p) => p.showAssortiment);
+}
+
+const POPULAR_BADGES = new Set(["populair", "trend", "bestseller"]);
+
+/** Same category; prefer Populair/Trend badges; exclude current. Cap at limit. */
+export function getSimilarProducts(all: Product[], current: Product, limit = 8): Product[] {
+  const pool = all.filter(
+    (p) => p.id !== current.id && p.showAssortiment && p.category === current.category,
+  );
+  const ranked = [...pool].sort((a, b) => {
+    const aPop = a.tag && POPULAR_BADGES.has(a.tag.toLowerCase()) ? 0 : 1;
+    const bPop = b.tag && POPULAR_BADGES.has(b.tag.toLowerCase()) ? 0 : 1;
+    return aPop - bPop;
+  });
+  return ranked.slice(0, limit);
 }
 
 export const formatPrice = (n: number): string => `€${n.toFixed(2).replace(".", ",")}`;
