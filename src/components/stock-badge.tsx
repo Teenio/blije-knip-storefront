@@ -4,6 +4,7 @@ import { fetchProductAvailability, hasShopifyConfig } from "@/lib/shopify";
 type Status =
   | { kind: "loading" }
   | { kind: "fallback"; message: string }
+  | { kind: "denied" }
   | { kind: "inStock"; quantity: number | null }
   | { kind: "soldOut" };
 
@@ -39,6 +40,11 @@ export function StockBadge({ shopifyProductId }: { shopifyProductId?: string }) 
         return;
       }
 
+      if (result.inventoryAccessDenied) {
+        setStatus({ kind: "denied" });
+        return;
+      }
+
       if (!result.availableForSale || result.quantityAvailable === 0) {
         setStatus({ kind: "soldOut" });
         return;
@@ -55,7 +61,7 @@ export function StockBadge({ shopifyProductId }: { shopifyProductId?: string }) 
 
   if (status.kind === "loading") {
     return (
-      <p className="mt-3 h-5 w-44 animate-pulse rounded bg-brand-green/10 text-sm" aria-hidden />
+      <p className="mt-3 h-6 w-48 animate-pulse rounded-md bg-brand-green/10" aria-hidden />
     );
   }
 
@@ -63,22 +69,35 @@ export function StockBadge({ shopifyProductId }: { shopifyProductId?: string }) 
     return <p className="mt-3 text-sm font-semibold text-brand-ink/50">{status.message}</p>;
   }
 
+  if (status.kind === "denied") {
+    return (
+      <p className="mt-3 text-sm font-semibold text-brand-ink/50">
+        Voorraadinfo niet beschikbaar
+        {import.meta.env.DEV ? (
+          <span className="mt-1 block text-xs font-medium text-amber-700/80">
+            Dev: enable Headless product inventory permission and refresh VITE_SHOPIFY_STOREFRONT_TOKEN
+          </span>
+        ) : null}
+      </p>
+    );
+  }
+
   if (status.kind === "soldOut") {
     return (
-      <p className="mt-3 flex items-center gap-2 text-sm font-bold text-brand-ink/55">
-        <span className="h-2 w-2 shrink-0 rounded-full bg-red-500" aria-hidden />
+      <p className="mt-3 flex items-center gap-2.5 text-base font-bold text-brand-ink/55">
+        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-red-500" aria-hidden />
         Uitverkocht
       </p>
     );
   }
 
   const label =
-    status.quantity != null ? `Nog ${status.quantity} op voorraad` : "Op voorraad";
+    status.quantity != null ? `${status.quantity} beschikbaar` : "Op voorraad";
 
   return (
-    <p className="mt-3 flex items-center gap-2 text-sm font-bold text-brand-ink/80">
+    <p className="mt-3 flex items-center gap-2.5 text-base font-bold text-brand-green">
       <span
-        className={`h-2 w-2 shrink-0 rounded-full ${stockDotClass(status.quantity)}`}
+        className={`h-2.5 w-2.5 shrink-0 rounded-full ${stockDotClass(status.quantity)}`}
         aria-hidden
       />
       {label}

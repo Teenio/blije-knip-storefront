@@ -5,6 +5,8 @@ const API_VERSION = "2025-01";
 export type ProductAvailability = {
   availableForSale: boolean;
   quantityAvailable: number | null;
+  /** True when Storefront token lacks inventory scope (quantity fields ACCESS_DENIED). */
+  inventoryAccessDenied?: boolean;
 };
 
 export type ShopifyProductNode = {
@@ -92,8 +94,17 @@ export async function storefrontFetch<T>(
   query: string,
   variables?: Record<string, unknown>,
 ): Promise<T | null> {
+  const result = await storefrontFetchResult<T>(query, variables);
+  return result.data;
+}
+
+/** Like storefrontFetch, but also returns GraphQL errors (for inventory scope checks). */
+export async function storefrontFetchResult<T>(
+  query: string,
+  variables?: Record<string, unknown>,
+): Promise<{ data: T | null; errors: Array<{ message: string }> }> {
   const config = getShopifyConfig();
-  if (!config) return null;
+  if (!config) return { data: null, errors: [] };
 
   try {
     const res = await fetch(`https://${config.domain}/api/${API_VERSION}/graphql.json`, {
@@ -105,18 +116,28 @@ export async function storefrontFetch<T>(
       body: JSON.stringify({ query, variables }),
     });
 
-    if (!res.ok) return null;
+    if (!res.ok) return { data: null, errors: [] };
 
     const json = (await res.json()) as GraphQLResponse<T>;
-    if (json.errors?.length && import.meta.env.DEV) {
-      console.warn("[shopify] GraphQL errors:", json.errors);
+    const errors = json.errors ?? [];
+    if (errors.length && import.meta.env.DEV) {
+      console.warn("[shopify] GraphQL errors:", errors);
     }
     // Prefer usable data even when Shopify returns non-fatal field errors.
-    if (json.data != null) return json.data;
-    return null;
+    return { data: json.data ?? null, errors };
   } catch {
-    return null;
+    return { data: null, errors: [] };
   }
+}
+
+function isInventoryAccessDenied(errors: Array<{ message: string }>): boolean {
+  if (!errors.length) return false;
+  const blob = errors.map((e) => e.message).join(" ").toLowerCase();
+  return (
+    blob.includes("quantityavailable") ||
+    blob.includes("totalinventory") ||
+    blob.includes("unauthenticated_read_product_inventory")
+  );
 }
 
 /** Listing / PDP fields — no inventory (Buy Button tokens often lack that scope). */
@@ -367,6 +388,9 @@ export async function fetchProductByHandle(handle: string): Promise<ShopifyProdu
 
 /**
  * Fetches live availability for a Shopify product via the Storefront API.
+ * Prefers `totalInventory`; falls back to summing variant `quantityAvailable`.
+ * Returns `quantityAvailable: null` when inventory is not tracked / not exposed.
+ * Sets `inventoryAccessDenied` when the token lacks inventory scope.
  */
 export async function fetchProductAvailability(
   shopifyProductId: string,
@@ -386,7 +410,7 @@ export async function fetchProductAvailability(
     }
   `;
 
-  const data = await storefrontFetch<{
+  const { data, errors } = await storefrontFetchResult<{
     product: {
       availableForSale: boolean;
       totalInventory?: number | null;
@@ -399,20 +423,49 @@ export async function fetchProductAvailability(
     } | null;
   }>(query, { id: toProductGid(shopifyProductId) });
 
-  if (!data?.product) return null;
+  const inventoryAccessDenied = isInventoryAccessDenied(errors);
+  if (inventoryAccessDenied && import.meta.env.DEV) {
+    console.warn(
+      "[shopify] Inventory fields denied. Enable Headless Storefront permission " +
+        "`unauthenticated_read_product_inventory` / product inventory, then refresh the public token in .env.",
+      errors,
+    );
+  }
+
+  if (!data?.product) {
+    if (inventoryAccessDenied) {
+      return {
+        availableForSale: true,
+        quantityAvailable: null,
+        inventoryAccessDenied: true,
+      };
+    }
+    return null;
+  }
 
   const product = data.product;
   const variants = product.variants?.nodes ?? [];
-  const variantQty = variants.reduce<number | null>((sum, v) => {
-    if (v.quantityAvailable == null) return sum;
-    return (sum ?? 0) + v.quantityAvailable;
-  }, null);
 
-  const quantityAvailable =
-    typeof product.totalInventory === "number" ? product.totalInventory : variantQty;
+  let quantityAvailable: number | null = null;
+  if (typeof product.totalInventory === "number" && Number.isFinite(product.totalInventory)) {
+    quantityAvailable = Math.max(0, Math.floor(product.totalInventory));
+  } else {
+    let sum: number | null = null;
+    for (const v of variants) {
+      if (typeof v.quantityAvailable !== "number" || !Number.isFinite(v.quantityAvailable)) {
+        continue;
+      }
+      sum = (sum ?? 0) + Math.max(0, Math.floor(v.quantityAvailable));
+    }
+    quantityAvailable = sum;
+  }
+
+  const availableForSale =
+    product.availableForSale && (quantityAvailable == null || quantityAvailable > 0);
 
   return {
-    availableForSale: product.availableForSale,
-    quantityAvailable,
+    availableForSale,
+    quantityAvailable: inventoryAccessDenied ? null : quantityAvailable,
+    inventoryAccessDenied: inventoryAccessDenied || undefined,
   };
 }

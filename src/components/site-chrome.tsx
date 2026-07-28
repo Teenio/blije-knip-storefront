@@ -1,8 +1,6 @@
-import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Menu,
-  X,
   MapPin,
   Clock,
   Instagram,
@@ -16,6 +14,8 @@ import {
   Store,
   BadgeCheck,
 } from "lucide-react";
+import { formatPrice } from "@/data/catalog";
+import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import { useCart } from "@/lib/cart";
 
 export const STORE_MAPS_URL =
@@ -37,40 +37,23 @@ export const NAV: NavItem[] = [
 const navLinkClass =
   "rounded-full px-4 py-1.5 text-sm font-bold text-brand-ink/80 transition-colors hover:bg-brand-green-soft hover:text-brand-green";
 
-const navMobileClass =
-  "rounded-xl px-3 py-2.5 text-sm font-bold text-brand-ink/80 hover:bg-brand-green-soft hover:text-brand-green";
-
-function NavLink({
-  item,
-  className,
-  onNavigate,
-}: {
-  item: NavItem;
-  className: string;
-  onNavigate?: () => void;
-}) {
+function NavLink({ item, className }: { item: NavItem; className: string }) {
   if (item.kind === "route") {
     return (
-      <Link to={item.to} search={item.search} className={className} onClick={onNavigate}>
+      <Link to={item.to} search={item.search} className={className}>
         {item.label}
       </Link>
     );
   }
   if (item.kind === "external") {
     return (
-      <a
-        href={item.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={className}
-        onClick={onNavigate}
-      >
+      <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
         {item.label}
       </a>
     );
   }
   return (
-    <a href={item.href} className={className} onClick={onNavigate}>
+    <a href={item.href} className={className}>
       {item.label}
     </a>
   );
@@ -99,8 +82,61 @@ export function TopBar() {
 }
 
 export function Header() {
-  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
   const { open: openCart, itemCount } = useCart();
+  const navigate = useNavigate();
+  const { products } = useShopifyShowcase("assortiment");
+  const routerSearch = useRouterState({
+    select: (s) => s.location.search as { q?: string },
+  });
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  const trimmedQuery = query.trim();
+  const suggestions = useMemo(() => {
+    if (!trimmedQuery) return [];
+    const q = trimmedQuery.toLowerCase();
+    return products.filter((p) => p.name.toLowerCase().includes(q)).slice(0, 6);
+  }, [products, trimmedQuery]);
+
+  useEffect(() => {
+    if (pathname.startsWith("/assortiment") && typeof routerSearch.q === "string") {
+      setQuery(routerSearch.q);
+    }
+  }, [pathname, routerSearch.q]);
+
+  useEffect(() => {
+    if (!suggestionsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (!searchWrapRef.current?.contains(e.target as Node)) {
+        setSuggestionsOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSuggestionsOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [suggestionsOpen]);
+
+  const submitSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuggestionsOpen(false);
+    const trimmed = query.trim();
+    void navigate({
+      to: "/assortiment",
+      search: (prev) => ({
+        ...prev,
+        q: trimmed || undefined,
+      }),
+    });
+  };
+
   return (
     <header className="sticky top-0 z-40 border-b border-brand-green/10 bg-brand-cream/90 backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
@@ -114,18 +150,84 @@ export function Header() {
           </Link>
 
           {/* Search bar */}
-          <div className="col-span-2 order-3 md:order-none md:col-span-1">
-            <label className="flex items-center gap-2 rounded-full border-2 border-brand-green bg-brand-cream px-4 py-2.5 shadow-[0_4px_0_-1px_var(--brand-green-deep)] focus-within:ring-2 focus-within:ring-brand-gold md:mx-6">
-              <Search className="h-4 w-4 shrink-0 text-brand-green" />
+          <div
+            ref={searchWrapRef}
+            className="relative col-span-2 order-3 md:order-none md:col-span-1"
+          >
+            <form
+              onSubmit={submitSearch}
+              className="flex items-center gap-2 rounded-full border-2 border-brand-green bg-brand-cream px-4 py-2.5 shadow-[0_4px_0_-1px_var(--brand-green-deep)] focus-within:ring-2 focus-within:ring-brand-gold md:mx-6"
+            >
+              <Search className="h-4 w-4 shrink-0 text-brand-green" aria-hidden />
               <input
                 type="search"
+                name="q"
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  setSuggestionsOpen(e.target.value.trim().length > 0);
+                }}
+                onFocus={() => {
+                  if (trimmedQuery) setSuggestionsOpen(true);
+                }}
                 placeholder="Ik ben op zoek naar..."
+                aria-label="Zoeken op productnaam"
+                aria-expanded={suggestionsOpen && trimmedQuery.length > 0}
+                aria-controls="search-suggestions"
+                autoComplete="off"
                 className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-brand-ink placeholder:text-brand-ink/50 focus:outline-none"
               />
-              <button className="hidden rounded-full bg-brand-gold px-4 py-1 text-xs font-bold text-brand-gold-foreground sm:inline-flex">
+              <button
+                type="submit"
+                className="hidden rounded-full bg-brand-gold px-4 py-1 text-xs font-bold text-brand-gold-foreground sm:inline-flex"
+              >
                 Zoek
               </button>
-            </label>
+            </form>
+
+            {suggestionsOpen && trimmedQuery.length > 0 && (
+              <div
+                id="search-suggestions"
+                role="listbox"
+                className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-2xl border border-brand-green/15 bg-brand-cream shadow-lg md:left-6 md:right-6"
+              >
+                {suggestions.length === 0 ? (
+                  <p className="px-4 py-3 text-sm font-semibold text-brand-ink/60">
+                    Geen producten gevonden
+                  </p>
+                ) : (
+                  <ul className="max-h-80 divide-y divide-brand-green/10 overflow-y-auto">
+                    {suggestions.map((product) => (
+                      <li key={product.id} role="option">
+                        <Link
+                          to="/product/$id"
+                          params={{ id: product.id }}
+                          onClick={() => setSuggestionsOpen(false)}
+                          className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-brand-green-soft/60"
+                        >
+                          <img
+                            src={product.image}
+                            alt=""
+                            className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-bold text-brand-ink">
+                              {product.name}
+                            </p>
+                            <p className="line-clamp-2 text-xs font-medium text-brand-ink/55">
+                              {product.description?.trim() || product.category}
+                            </p>
+                          </div>
+                          <span className="shrink-0 text-sm font-bold text-brand-green">
+                            {formatPrice(product.price)}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -142,13 +244,6 @@ export function Header() {
             >
               <ShoppingBasket className="h-5 w-5" />
             </IconBtn>
-            <button
-              aria-label="Menu"
-              onClick={() => setOpen((v) => !v)}
-              className="ml-1 grid h-10 w-10 place-items-center rounded-full bg-brand-green text-brand-gold md:hidden"
-            >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
           </div>
         </div>
 
@@ -159,21 +254,6 @@ export function Header() {
           ))}
         </nav>
       </div>
-
-      {open && (
-        <div className="border-t border-brand-green/10 bg-brand-cream md:hidden">
-          <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3">
-            {NAV.map((n) => (
-              <NavLink
-                key={n.label}
-                item={n}
-                className={navMobileClass}
-                onNavigate={() => setOpen(false)}
-              />
-            ))}
-          </div>
-        </div>
-      )}
     </header>
   );
 }

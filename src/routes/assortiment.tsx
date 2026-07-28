@@ -22,6 +22,7 @@ type AssortSearch = {
   max?: number;
   sort?: SortKey;
   badge?: string;
+  q?: string;
 };
 
 const SORT_KEYS: SortKey[] = ["relevantie", "prijs-op", "prijs-af", "nieuw"];
@@ -52,12 +53,14 @@ export const Route = createFileRoute("/assortiment")({
     const max = toNum(search.max);
     const sort = search.sort as SortKey;
     const badge = toBadge(search.badge);
+    const q = toBadge(search.q); // trim non-empty string
     if (categorie.length) out.categorie = categorie;
     if (leeftijd.length) out.leeftijd = leeftijd;
     if (min !== undefined) out.min = min;
     if (max !== undefined) out.max = max;
     if (SORT_KEYS.includes(sort) && sort !== "relevantie") out.sort = sort;
     if (badge) out.badge = badge;
+    if (q) out.q = q;
     return out;
   },
   component: AssortimentPage,
@@ -72,6 +75,7 @@ function AssortimentPage() {
   const leeftijd = search.leeftijd ?? [];
   const sort = search.sort ?? "relevantie";
   const badge = search.badge;
+  const q = search.q?.trim() ?? "";
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -104,10 +108,16 @@ function AssortimentPage() {
     return catalog.filter((p) => p.tag?.toLowerCase() === needle);
   }, [catalog, badge]);
 
+  const queryFiltered = useMemo(() => {
+    if (!q) return badgeFiltered;
+    const needle = q.toLowerCase();
+    return badgeFiltered.filter((p) => p.name.toLowerCase().includes(needle));
+  }, [badgeFiltered, q]);
+
   // Products passing every filter EXCEPT age (used for live age counts).
   const preAge = useMemo(
-    () => filterProducts(badgeFiltered, { categorie, min: search.min, max: search.max }),
-    [badgeFiltered, categorie, search.min, search.max],
+    () => filterProducts(queryFiltered, { categorie, min: search.min, max: search.max }),
+    [queryFiltered, categorie, search.min, search.max],
   );
 
   const filtered = useMemo(
@@ -129,23 +139,26 @@ function AssortimentPage() {
     categorie.length +
     leeftijd.length +
     (search.min != null || search.max != null ? 1 : 0) +
-    (badge ? 1 : 0);
+    (badge ? 1 : 0) +
+    (q ? 1 : 0);
 
   // Reset to first page whenever the result set changes.
   useEffect(() => {
     setPage(1);
-  }, [filtered.length, sort, badge]);
+  }, [filtered.length, sort, badge, q]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   const heading =
-    badge?.toLowerCase() === "nieuw"
-      ? "Nieuw"
-      : categorie.length === 1
-        ? categorie[0]
-        : "Alle producten";
+    q
+      ? `Zoekresultaten`
+      : badge?.toLowerCase() === "nieuw"
+        ? "Nieuw"
+        : categorie.length === 1
+          ? categorie[0]
+          : "Alle producten";
 
   const sidebar = (
     <FilterSidebar
@@ -198,6 +211,20 @@ function AssortimentPage() {
                 <p className="mt-1 text-sm font-semibold text-brand-ink/60">
                   {filtered.length} {filtered.length === 1 ? "artikel" : "artikelen"}
                 </p>
+                {q ? (
+                  <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-ink/70">
+                    <span className="rounded-full bg-brand-green-soft px-3 py-1 text-brand-green">
+                      Zoekopdracht: “{q}”
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSearch({ q: undefined })}
+                      className="text-xs font-bold text-brand-green underline-offset-2 hover:underline"
+                    >
+                      Wissen
+                    </button>
+                  </p>
+                ) : null}
               </div>
               <div className="flex items-center gap-3">
                 <button

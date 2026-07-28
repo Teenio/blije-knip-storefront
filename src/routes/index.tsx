@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles,
   Gamepad2,
@@ -13,14 +13,13 @@ import {
   Puzzle,
   Crown,
   Blocks,
-  Flame,
   PartyPopper,
   Tag,
 } from "lucide-react";
 import { Footer, Header, TopBar, STORE_MAPS_URL } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
-import { AGE_OPTIONS } from "@/data/catalog";
+import { AGE_OPTIONS, formatPrice, type Product } from "@/data/catalog";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -34,6 +33,7 @@ function Index() {
       <main>
         <HeroBanner />
         <Categories id="assortiment" />
+        <RecommendedForYou />
         <PromoTiles id="acties" />
         <ProductCarousel id="nieuw" />
         <AgeFilters id="leeftijden" />
@@ -45,7 +45,55 @@ function Index() {
 }
 
 /* ---------- Hero banner (webshop style) ---------- */
+const HERO_FALLBACK = {
+  id: "fallback",
+  name: "Dumpling sleutelhanger",
+  price: 3.99,
+  image: "/images/hero-dumpling.png",
+  tag: "Nieuw!",
+} as const;
+
+const HERO_SLIDE_MS = 5000;
+
 function HeroBanner() {
+  const { products } = useShopifyShowcase("home", 6);
+  const slides =
+    products.length > 0
+      ? products
+      : [
+          {
+            id: HERO_FALLBACK.id,
+            name: HERO_FALLBACK.name,
+            price: HERO_FALLBACK.price,
+            image: HERO_FALLBACK.image,
+            tag: HERO_FALLBACK.tag,
+            category: "",
+            age: "",
+          } satisfies Product,
+        ];
+
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = slides.length;
+  const current = slides[Math.min(index, count - 1)]!;
+
+  useEffect(() => {
+    setIndex(0);
+  }, [products.length]);
+
+  useEffect(() => {
+    if (count <= 1 || paused) return;
+    const id = window.setInterval(() => {
+      setIndex((i) => (i + 1) % count);
+    }, HERO_SLIDE_MS);
+    return () => window.clearInterval(id);
+  }, [count, paused]);
+
+  const prev = () => setIndex((i) => (i - 1 + count) % count);
+  const next = () => setIndex((i) => (i + 1) % count);
+
+  const isLive = products.length > 0;
+
   return (
     <section className="px-4 pt-6 sm:px-6 lg:px-8">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] border-4 border-brand-gold bg-brand-green p-6 sm:p-10 lg:p-14">
@@ -93,27 +141,55 @@ function HeroBanner() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-sm md:max-w-none">
+          <div
+            className="relative mx-auto w-full max-w-sm md:max-w-none"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+          >
             <div className="relative rotate-2 overflow-hidden rounded-[2rem] border-4 border-brand-gold bg-brand-cream p-3 shadow-2xl transition-transform hover:rotate-0">
               <span className="absolute left-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-green px-3 py-1 text-xs font-bold text-brand-gold shadow-md">
                 <PartyPopper className="h-3.5 w-3.5" /> Nieuw binnen
               </span>
-              <img
-                src="/images/hero-dumpling.png"
-                alt="Schattige dumpling sleutelhangers"
-                className="aspect-square w-full rounded-[1.5rem] bg-white object-contain"
-              />
-              <div className="flex items-end justify-between gap-3 px-3 pb-2 pt-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-brand-ink/60">
-                    Dumpling sleutelhanger
-                  </p>
-                  <p className="font-display text-3xl font-black text-brand-green">€3,99</p>
+
+              {count > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Vorige"
+                    onClick={prev}
+                    className="absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Volgende"
+                    onClick={next}
+                    className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </>
+              )}
+
+              <HeroProductSlide product={current} isLive={isLive} slideKey={current.id} />
+
+              {count > 1 && (
+                <div className="mt-2 flex justify-center gap-1.5 pb-1">
+                  {slides.map((p, i) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      aria-label={`Slide ${i + 1}`}
+                      aria-current={i === index}
+                      onClick={() => setIndex(i)}
+                      className={`h-2 rounded-full transition-all ${
+                        i === index ? "w-5 bg-brand-green" : "w-2 bg-brand-green/25 hover:bg-brand-green/50"
+                      }`}
+                    />
+                  ))}
                 </div>
-                <div className="rounded-full bg-brand-gold px-3 py-1.5 text-xs font-bold text-brand-gold-foreground">
-                  Nieuw!
-                </div>
-              </div>
+              )}
             </div>
             <div
               aria-hidden
@@ -123,6 +199,53 @@ function HeroBanner() {
         </div>
       </div>
     </section>
+  );
+}
+
+function HeroProductSlide({
+  product,
+  isLive,
+  slideKey,
+}: {
+  product: Product;
+  isLive: boolean;
+  slideKey: string;
+}) {
+  const badge = product.tag || "Nieuw!";
+  const body = (
+    <>
+      <img
+        key={slideKey}
+        src={product.image}
+        alt={product.name}
+        className="aspect-square w-full rounded-[1.5rem] bg-white object-contain transition-opacity duration-500"
+      />
+      <div className="flex items-end justify-between gap-3 px-3 pb-2 pt-4">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-bold uppercase tracking-wider text-brand-ink/60">
+            {product.name}
+          </p>
+          <p className="font-display text-3xl font-black text-brand-green">
+            {formatPrice(product.price)}
+          </p>
+        </div>
+        <div className="shrink-0 rounded-full bg-brand-gold px-3 py-1.5 text-xs font-bold text-brand-gold-foreground">
+          {badge}
+        </div>
+      </div>
+    </>
+  );
+
+  if (!isLive) return <div className="animate-in fade-in duration-500">{body}</div>;
+
+  return (
+    <Link
+      to="/product/$id"
+      params={{ id: product.id }}
+      className="block transition-opacity duration-500"
+    >
+      {body}
+    </Link>
   );
 }
 
@@ -208,10 +331,10 @@ const CATEGORIES = [
   },
   {
     icon: Crown,
-    title: "Max Verstappen",
+    title: "Funko Pop",
     tint: "green",
-    desc: "Funko Pop & fanshop",
-    image: "/images/categories/max-verstappen.png",
+    desc: "Pop! Collection & fanshop",
+    image: "/images/categories/funko-pop.png",
     param: "Funko Pop",
   },
   {
@@ -274,14 +397,14 @@ const PROMOS = [
   {
     eyebrow: "Als eerste",
     title: "Trend Alert",
-    desc: "De nieuwste rages & squishies",
-    Icon: Flame,
+    desc: "Nieuwe trading items & hot drops",
+    image: "/images/promo/trend-alert.png",
   },
   {
     eyebrow: "Seizoen",
     title: "Feestdagen",
     desc: "Cadeaus & decoratie",
-    image: "/images/promo/kerst.png",
+    image: "/images/promo/feestdagen.png",
   },
 ];
 
@@ -289,66 +412,88 @@ function PromoTiles({ id }: { id?: string }) {
   return (
     <section id={id} className="px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
-        {PROMOS.map(({ eyebrow, title, desc, Icon, image }) => (
+        {PROMOS.map(({ eyebrow, title, desc, image }) => (
           <Link
             key={title}
             to="/assortiment"
-            className={`group relative flex min-h-[16rem] flex-col justify-end overflow-hidden rounded-[2rem] border-4 border-brand-gold p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:p-8 ${
-              image ? "text-brand-cream" : "bg-brand-gold-soft text-brand-ink"
-            }`}
+            className="group relative flex min-h-[16rem] flex-col justify-end overflow-hidden rounded-[2rem] border-4 border-brand-gold p-6 text-brand-cream transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:p-8"
           >
-            {image ? (
-              <>
-                <img
-                  src={image}
-                  alt={title}
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                  aria-hidden
-                  className="absolute inset-0 bg-gradient-to-t from-brand-green-deep/90 via-brand-green-deep/40 to-transparent"
-                />
-              </>
-            ) : (
-              <div
-                aria-hidden
-                className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-brand-cream/60 transition-transform duration-500 group-hover:scale-110"
-              />
-            )}
+            <img
+              src={image}
+              alt={title}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-brand-green-deep/85 via-brand-green-deep/35 to-transparent"
+            />
             <div className="relative">
               <span className="inline-block rounded-full bg-brand-green px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-gold">
                 {eyebrow}
               </span>
-              <h3
-                className={`mt-3 font-display text-2xl font-black leading-tight sm:text-3xl ${
-                  image ? "text-brand-cream" : "text-brand-ink"
-                }`}
-              >
-                {title}
-              </h3>
-              <p
-                className={`mt-2 text-sm font-semibold ${
-                  image ? "text-brand-cream/85" : "text-brand-ink/70"
-                }`}
-              >
-                {desc}
-              </p>
+              <div className="mt-3 rounded-2xl bg-brand-green px-3 py-2">
+                <h3 className="font-display text-2xl font-black leading-tight text-brand-gold sm:text-3xl">
+                  {title}
+                </h3>
+                <p className="mt-1.5 text-sm font-semibold text-brand-gold/90">{desc}</p>
+              </div>
               <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-green px-4 py-2 text-sm font-bold text-brand-gold shadow-[0_4px_0_-1px_var(--brand-green-deep)] transition-all group-hover:-translate-y-0.5">
                 Shop nu
                 <ArrowRight className="h-4 w-4" />
               </div>
             </div>
-            {!image && Icon && (
-              <Icon
-                aria-hidden
-                className="absolute bottom-4 right-6 h-20 w-20 text-brand-green/20 transition-transform duration-500 group-hover:rotate-6"
-              />
-            )}
           </Link>
         ))}
       </div>
     </section>
+  );
+}
+
+/* ---------- Recommended for you ---------- */
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function RecommendedForYou() {
+  const { products, isLoading, isError } = useShopifyShowcase("assortiment");
+  const productKey = products.map((p) => p.id).join("|");
+  const picks = useMemo(
+    () => shuffleArray(products).slice(0, 8),
+    // Shuffle once per product set (ids), not every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- products array is new each render
+    [productKey],
+  );
+
+  if (isLoading) {
+    return (
+      <section className="px-4 py-6 sm:px-6 lg:px-8">
+        <p className="mx-auto max-w-7xl text-sm font-semibold text-brand-ink/45">
+          Producten laden…
+        </p>
+      </section>
+    );
+  }
+
+  if (isError || picks.length === 0) {
+    return null;
+  }
+
+  return (
+    <Carousel eyebrow="Voor jou" title="Aanbevolen voor jou">
+      {picks.map((product) => (
+        <div key={product.id} className="w-56 shrink-0 snap-start sm:w-64">
+          <ProductCard product={product} />
+        </div>
+      ))}
+    </Carousel>
   );
 }
 

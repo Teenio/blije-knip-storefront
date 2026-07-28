@@ -31,8 +31,6 @@ export const CATEGORY_OPTIONS = [
   "Squishy",
   "Poppen",
   "Sleutelhangers",
-  "Verrassingspakketten",
-  "Overig",
 ] as const;
 
 export const AGE_OPTIONS = [
