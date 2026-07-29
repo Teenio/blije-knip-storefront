@@ -1,31 +1,66 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ProductBadgeSlider } from "@/components/product-badge-slider";
+
+const SWIPE_THRESHOLD = 40;
 
 export function ProductGallery({
   images,
   alt,
   badge,
+  badges,
 }: {
   images: string[];
   alt: string;
   badge?: string;
+  badges?: string[];
 }) {
   const list = images.length ? images : ["/images/hero-dumpling.png"];
   const [index, setIndex] = useState(0);
   const current = list[Math.min(index, list.length - 1)]!;
+  const badgeList = badges?.length ? badges : badge ? [badge] : [];
+  const pointerStartX = useRef<number | null>(null);
 
   const prev = () => setIndex((i) => (i - 1 + list.length) % list.length);
   const next = () => setIndex((i) => (i + 1) % list.length);
 
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (list.length < 2) return;
+    pointerStartX.current = e.clientX;
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    if (pointerStartX.current == null || list.length < 2) return;
+    const delta = e.clientX - pointerStartX.current;
+    pointerStartX.current = null;
+    if (Math.abs(delta) < SWIPE_THRESHOLD) return;
+    if (delta < 0) next();
+    else prev();
+  };
+
+  const onPointerCancel = () => {
+    pointerStartX.current = null;
+  };
+
   return (
     <div>
-      <div className="relative overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-white">
-        {badge && (
-          <span className="absolute left-4 top-4 z-10 rounded-md bg-brand-gold px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-brand-gold-foreground">
-            {badge}
-          </span>
-        )}
-        <img src={current} alt={alt} className="aspect-square w-full object-contain p-4 sm:p-6" />
+      <div
+        className="relative touch-pan-y overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-white"
+        onPointerDown={onPointerDown}
+        onPointerUp={onPointerUp}
+        onPointerCancel={onPointerCancel}
+      >
+        {badgeList.length > 0 ? (
+          <div className="pointer-events-none absolute left-4 top-4 z-10">
+            <ProductBadgeSlider badges={badgeList} shape="rounded" />
+          </div>
+        ) : null}
+        <img
+          src={current}
+          alt={alt}
+          draggable={false}
+          className="aspect-square w-full select-none object-contain p-4 sm:p-6"
+        />
       </div>
 
       {list.length > 1 && (
@@ -34,7 +69,7 @@ export function ProductGallery({
             type="button"
             aria-label="Vorige afbeelding"
             onClick={prev}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-brand-green/15 text-brand-green hover:border-brand-gold"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-brand-green/15 text-brand-green hover:border-brand-gold sm:h-9 sm:w-9"
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -44,11 +79,16 @@ export function ProductGallery({
                 key={`${url}-${i}`}
                 type="button"
                 onClick={() => setIndex(i)}
-                className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white ${
+                className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white p-1 ${
                   i === index ? "border-brand-green" : "border-brand-green/10 hover:border-brand-gold"
                 }`}
               >
-                <img src={url} alt="" className="h-full w-full object-cover" />
+                <img
+                  src={url}
+                  alt=""
+                  draggable={false}
+                  className="h-full w-full select-none object-contain"
+                />
               </button>
             ))}
           </div>
@@ -56,7 +96,7 @@ export function ProductGallery({
             type="button"
             aria-label="Volgende afbeelding"
             onClick={next}
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-brand-green/15 text-brand-green hover:border-brand-gold"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-brand-green/15 text-brand-green hover:border-brand-gold sm:h-9 sm:w-9"
           >
             <ChevronRight className="h-4 w-4" />
           </button>

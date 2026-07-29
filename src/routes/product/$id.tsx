@@ -11,7 +11,7 @@ import {
   ProductReviews,
 } from "@/components/product-reviews";
 import { ProductCard } from "@/components/product-card";
-import { formatPrice, getSimilarProducts, type Product } from "@/data/catalog";
+import { formatPrice, getSimilarProducts, isStoreExclusiveProduct, productBadges, type Product } from "@/data/catalog";
 import { useShopifyProductByHandle, useShopifyProducts } from "@/hooks/use-shopify-products";
 import { hasShopifyConfig } from "@/lib/shopify";
 
@@ -75,6 +75,10 @@ function ProductPage() {
   const similar = getSimilarProducts(allProducts, product, 8);
   const { average, count } = getPlaceholderReviewSummary();
   const averageLabel = average.toFixed(1).replace(".", ",");
+  const storeExclusive = isStoreExclusiveProduct(product);
+  const usps = storeExclusive
+    ? USPS.filter(({ text }) => !text.toLowerCase().includes("verzending"))
+    : USPS;
 
   return (
     <div className="min-h-screen bg-brand-cream text-brand-ink">
@@ -91,13 +95,19 @@ function ProductPage() {
             Assortiment
           </Link>
           <ChevronRight className="h-3.5 w-3.5" />
-          <span className="text-brand-green">{product.name}</span>
+          <span className="max-w-[12rem] truncate text-brand-green sm:max-w-none sm:whitespace-normal">
+            {product.name}
+          </span>
         </nav>
 
         {/* Main: gallery + details */}
         <div className="mt-8 grid gap-10 lg:grid-cols-2 lg:items-start motion-safe:animate-[pdpIn_0.45s_ease-out]">
           <div className="rounded-3xl shadow-[0_12px_40px_-18px_rgba(31,92,58,0.35)]">
-            <ProductGallery images={gallery} alt={product.name} badge={product.tag} />
+            <ProductGallery
+              images={gallery}
+              alt={product.name}
+              badges={productBadges(product)}
+            />
           </div>
 
           <div>
@@ -130,7 +140,7 @@ function ProductPage() {
             </div>
 
             <ul className="mt-6 space-y-2.5 rounded-2xl border-2 border-brand-green/10 bg-white/70 p-4 shadow-sm">
-              {USPS.map(({ Icon, text }) => (
+              {usps.map(({ Icon, text }) => (
                 <li key={text} className="flex items-center gap-2.5 text-sm font-semibold text-brand-ink/80">
                   <Icon className="h-4 w-4 shrink-0 text-brand-green" />
                   {text}
@@ -141,6 +151,11 @@ function ProductPage() {
 
             <div className="mt-6">
               <AddToCartButton variantId={product.variantId} />
+              {storeExclusive ? (
+                <p className="mt-2 text-sm font-semibold text-brand-green">
+                  Alleen ophalen in de winkel
+                </p>
+              ) : null}
             </div>
 
             <div className="mt-8 border-t border-brand-green/10 pt-6">

@@ -1,7 +1,12 @@
 import { Link } from "@tanstack/react-router";
-import { Minus, Plus, ShoppingBasket, Truck, X } from "lucide-react";
+import { Gift, Minus, Plus, ShoppingBasket, Truck, X } from "lucide-react";
 import { formatPrice } from "@/data/catalog";
-import { FREE_SHIPPING_THRESHOLD, useCart } from "@/lib/cart";
+import {
+  findWrapLine,
+  FREE_SHIPPING_THRESHOLD,
+  getWrapVariantId,
+  useCart,
+} from "@/lib/cart";
 
 function FreeShippingBar({ subtotal }: { subtotal: number }) {
   const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
@@ -37,9 +42,24 @@ export function CartDrawer() {
     itemCount,
     checkoutUrl,
     isBusy,
+    addItem,
     updateQty,
     removeLine,
   } = useCart();
+
+  const wrapVariantId = getWrapVariantId();
+  const wrapLine = findWrapLine(lines);
+  const hasNonWrapItems = lines.some((line) => line.merchandise.id !== wrapVariantId);
+  const showWrapOption = Boolean(wrapVariantId && hasNonWrapItems);
+
+  const toggleWrap = async () => {
+    if (!wrapVariantId || isBusy) return;
+    if (wrapLine) {
+      await removeLine(wrapLine.id);
+    } else {
+      await addItem(wrapVariantId, 1);
+    }
+  };
 
   return (
     <div
@@ -99,6 +119,7 @@ export function CartDrawer() {
           <>
             <ul className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {lines.map((line) => {
+                const isWrap = wrapVariantId != null && line.merchandise.id === wrapVariantId;
                 const title = line.merchandise.product.title;
                 const variantLabel =
                   line.merchandise.title && line.merchandise.title !== "Default Title"
@@ -106,6 +127,33 @@ export function CartDrawer() {
                     : null;
                 const image = line.merchandise.image?.url;
                 const lineTotal = Number(line.cost.totalAmount.amount);
+
+                if (isWrap) {
+                  return (
+                    <li
+                      key={line.id}
+                      className="flex items-center gap-3 rounded-2xl border border-brand-gold/30 bg-brand-gold-soft/40 p-3"
+                    >
+                      <div className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-brand-cream text-brand-green">
+                        <Gift className="h-6 w-6" aria-hidden />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-bold text-brand-ink">{title}</p>
+                        <p className="text-sm font-black text-brand-green">
+                          {formatPrice(lineTotal)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => void removeLine(line.id)}
+                        className="text-xs font-bold text-brand-ink/45 underline-offset-2 hover:text-brand-green hover:underline disabled:opacity-40"
+                      >
+                        Verwijder
+                      </button>
+                    </li>
+                  );
+                }
 
                 return (
                   <li
@@ -119,7 +167,7 @@ export function CartDrawer() {
                       className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-white"
                     >
                       {image ? (
-                        <img src={image} alt="" className="h-full w-full object-cover" />
+                        <img src={image} alt="" className="h-full w-full object-contain p-1" />
                       ) : null}
                     </Link>
                     <div className="min-w-0 flex-1">
@@ -176,7 +224,32 @@ export function CartDrawer() {
               })}
             </ul>
 
-            <div className="space-y-4 border-t border-brand-green/10 bg-white/60 px-5 py-4">
+            <div className="space-y-4 border-t border-brand-green/10 bg-white/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              {showWrapOption ? (
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-brand-green/15 bg-brand-cream px-4 py-3 transition-colors hover:border-brand-gold ${
+                    isBusy ? "opacity-60" : ""
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={Boolean(wrapLine)}
+                    disabled={isBusy}
+                    onChange={() => void toggleWrap()}
+                    className="mt-1 h-4 w-4 accent-brand-green"
+                  />
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-1.5 text-sm font-bold text-brand-ink">
+                      <Gift className="h-4 w-4 shrink-0 text-brand-green" aria-hidden />
+                      Versierpapier (+ €0,50)
+                    </span>
+                    <span className="mt-0.5 block text-xs font-semibold text-brand-ink/55">
+                      Laat je bestelling inpakken met versierpapier.
+                    </span>
+                  </span>
+                </label>
+              ) : null}
+
               <FreeShippingBar subtotal={subtotal} />
               <div className="flex items-center justify-between text-sm font-bold">
                 <span className="text-brand-ink/60">Subtotaal</span>

@@ -139,13 +139,13 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-brand-green/10 bg-brand-cream/90 backdrop-blur">
-      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
+      <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 sm:py-3 lg:px-8">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
           <Link to="/" className="flex min-w-0 items-center">
             <img
               src="/images/logo-de-blije-knip.png"
               alt="De Blije Knip"
-              className="h-12 w-auto sm:h-14"
+              className="h-10 w-auto sm:h-14"
             />
           </Link>
 
@@ -156,7 +156,7 @@ export function Header() {
           >
             <form
               onSubmit={submitSearch}
-              className="flex items-center gap-2 rounded-full border-2 border-brand-green bg-brand-cream px-4 py-2.5 shadow-[0_4px_0_-1px_var(--brand-green-deep)] focus-within:ring-2 focus-within:ring-brand-gold md:mx-6"
+              className="flex items-center gap-2 rounded-full border-2 border-brand-green bg-brand-cream px-3 py-2 shadow-[0_4px_0_-1px_var(--brand-green-deep)] focus-within:ring-2 focus-within:ring-brand-gold sm:px-4 sm:py-2.5 md:mx-6"
             >
               <Search className="h-4 w-4 shrink-0 text-brand-green" aria-hidden />
               <input
@@ -196,7 +196,7 @@ export function Header() {
                     Geen producten gevonden
                   </p>
                 ) : (
-                  <ul className="max-h-80 divide-y divide-brand-green/10 overflow-y-auto">
+                  <ul className="max-h-[min(20rem,50vh)] divide-y divide-brand-green/10 overflow-y-auto">
                     {suggestions.map((product) => (
                       <li key={product.id} role="option">
                         <Link
@@ -208,7 +208,7 @@ export function Header() {
                           <img
                             src={product.image}
                             alt=""
-                            className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                            className="h-12 w-12 shrink-0 rounded-lg bg-white object-contain p-0.5"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-bold text-brand-ink">
@@ -274,7 +274,7 @@ function IconBtn({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="relative grid h-10 w-10 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft"
+      className="relative grid h-9 w-9 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft sm:h-10 sm:w-10"
     >
       {children}
       {badge && (

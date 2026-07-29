@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { Heart, ShoppingBasket } from "lucide-react";
-import { formatPrice, type Product } from "@/data/catalog";
+import { formatPrice, productBadges, type Product } from "@/data/catalog";
+import { ProductBadgeSlider } from "@/components/product-badge-slider";
 
 export function ProductCard({ product, className = "" }: { product: Product; className?: string }) {
-  const { name, price, oldPrice, tag, image } = product;
+  const { name, price, oldPrice, image } = product;
+  const badges = productBadges(product);
   return (
     <article
       className={`group flex flex-col overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-card shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-gold hover:shadow-xl ${className}`}
@@ -17,13 +19,13 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
           src={image}
           alt={name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="h-full w-full object-contain p-3"
         />
-        {tag && (
-          <span className="absolute left-3 top-3 rounded-full bg-brand-gold px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-brand-gold-foreground">
-            {tag}
-          </span>
-        )}
+        {badges.length > 0 ? (
+          <div className="absolute left-3 top-3 z-10">
+            <ProductBadgeSlider badges={badges} shape="pill" />
+          </div>
+        ) : null}
         <button
           type="button"
           aria-label="Toevoegen aan favorieten"

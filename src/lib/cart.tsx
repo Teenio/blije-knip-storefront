@@ -20,6 +20,17 @@ import {
 const CART_ID_KEY = "blije-knip-cart-id";
 export const FREE_SHIPPING_THRESHOLD = 50;
 
+export function getWrapVariantId(): string | null {
+  const id = (import.meta.env.VITE_SHOPIFY_WRAP_VARIANT_ID as string | undefined)?.trim();
+  return id || null;
+}
+
+export function findWrapLine(lines: ShopifyCartLine[]): ShopifyCartLine | undefined {
+  const wrapId = getWrapVariantId();
+  if (!wrapId) return undefined;
+  return lines.find((line) => line.merchandise.id === wrapId);
+}
+
 type CartContextValue = {
   cart: ShopifyCart | null;
   lines: ShopifyCartLine[];
@@ -100,7 +111,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
         let next: ShopifyCart | null;
         if (cart?.id) {
           next = await addCartLines(cart.id, [{ merchandiseId: variantId, quantity }]);
-          // Cart may have expired — create a fresh one
           if (!next) {
             next = await createCart([{ merchandiseId: variantId, quantity }]);
           }

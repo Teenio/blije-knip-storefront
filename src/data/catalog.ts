@@ -10,7 +10,10 @@ export type Product = {
   images?: string[];
   category: string;
   age: string;
+  /** First badge (convenience); prefer `tags` for multi-badge UI */
   tag?: string;
+  /** All Shopify `badge:…` labels */
+  tags?: string[];
   /** Shopify Admin / Buy Button product id (numeric string) */
   shopifyProductId?: string;
   /** First available variant GID for Storefront Cart */
@@ -50,29 +53,38 @@ export type ParsedShopifyTags = {
   category: string;
   age: string;
   tag?: string;
+  tags: string[];
 };
 
-function tagValue(tags: string[], prefix: string): string | undefined {
+function tagValues(tags: string[], prefix: string): string[] {
   const lower = prefix.toLowerCase();
+  const out: string[] = [];
   for (const t of tags) {
-    if (t.toLowerCase().startsWith(lower)) {
-      const colon = t.indexOf(":");
-      return colon >= 0 ? t.slice(colon + 1).trim() : undefined;
-    }
+    if (!t.toLowerCase().startsWith(lower)) continue;
+    const colon = t.indexOf(":");
+    if (colon < 0) continue;
+    const value = t.slice(colon + 1).trim();
+    if (value) out.push(value);
   }
-  return undefined;
+  return out;
+}
+
+function tagValue(tags: string[], prefix: string): string | undefined {
+  return tagValues(tags, prefix)[0];
 }
 
 export function parseShopifyTags(tags: string[]): ParsedShopifyTags {
   const normalized = tags.map((t) => t.trim());
   const lower = normalized.map((t) => t.toLowerCase());
+  const badges = tagValues(normalized, "badge:");
 
   return {
     showAssortiment: lower.includes("showcase:assortiment"),
     showHome: lower.includes("showcase:home"),
     category: tagValue(normalized, "categorie:") || "Overig",
     age: tagValue(normalized, "leeftijd:") || "Volwassenen",
-    tag: tagValue(normalized, "badge:"),
+    tags: badges,
+    tag: badges[0],
   };
 }
 
@@ -109,6 +121,7 @@ export function mapShopifyProduct(node: ShopifyProductNode): Product {
     category: parsed.category,
     age: parsed.age,
     tag: parsed.tag,
+    tags: parsed.tags.length ? parsed.tags : undefined,
     shopifyProductId: numericIdFromGid(node.id),
     variantId: variant?.id,
     description: node.description?.trim() || undefined,
@@ -124,20 +137,44 @@ export function filterByShowcase(products: Product[], showcase: ShowcaseKey): Pr
 
 const POPULAR_BADGES = new Set(["populair", "trend", "bestseller"]);
 
+export function productBadges(product: Pick<Product, "tag" | "tags">): string[] {
+  if (product.tags?.length) return product.tags;
+  return product.tag ? [product.tag] : [];
+}
+
 /** Same category; prefer Populair/Trend badges; exclude current. Cap at limit. */
 export function getSimilarProducts(all: Product[], current: Product, limit = 8): Product[] {
   const pool = all.filter(
     (p) => p.id !== current.id && p.showAssortiment && p.category === current.category,
   );
+  const hasPopular = (p: Product) =>
+    productBadges(p).some((t) => POPULAR_BADGES.has(t.toLowerCase()));
   const ranked = [...pool].sort((a, b) => {
-    const aPop = a.tag && POPULAR_BADGES.has(a.tag.toLowerCase()) ? 0 : 1;
-    const bPop = b.tag && POPULAR_BADGES.has(b.tag.toLowerCase()) ? 0 : 1;
+    const aPop = hasPopular(a) ? 0 : 1;
+    const bPop = hasPopular(b) ? 0 : 1;
     return aPop - bPop;
   });
   return ranked.slice(0, limit);
 }
 
 export const formatPrice = (n: number): string => `€${n.toFixed(2).replace(".", ",")}`;
+
+/** Shopify tag: `badge:Alleen in de winkel` */
+export function isStoreExclusiveBadge(tag?: string | null): boolean {
+  return tag?.trim().toLowerCase() === "alleen in de winkel";
+}
+
+export function isStoreExclusiveProduct(product: Pick<Product, "tag" | "tags">): boolean {
+  return productBadges(product).some((t) => isStoreExclusiveBadge(t));
+}
+
+export function productBadgeClassName(tag?: string | null, shape: "pill" | "rounded" = "pill"): string {
+  const radius = shape === "pill" ? "rounded-full" : "rounded-md";
+  if (isStoreExclusiveBadge(tag)) {
+    return `${radius} bg-brand-green px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-brand-gold`;
+  }
+  return `${radius} bg-brand-gold px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-brand-gold-foreground`;
+}
 
 export type SortKey = "relevantie" | "prijs-op" | "prijs-af" | "nieuw";
 

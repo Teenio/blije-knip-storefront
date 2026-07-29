@@ -105,7 +105,10 @@ function AssortimentPage() {
   const badgeFiltered = useMemo(() => {
     if (!badge) return catalog;
     const needle = badge.toLowerCase();
-    return catalog.filter((p) => p.tag?.toLowerCase() === needle);
+    return catalog.filter((p) => {
+      const labels = p.tags?.length ? p.tags : p.tag ? [p.tag] : [];
+      return labels.some((t) => t.toLowerCase() === needle);
+    });
   }, [catalog, badge]);
 
   const queryFiltered = useMemo(() => {
@@ -292,7 +295,7 @@ function AssortimentPage() {
                 />
               </div>
             ) : pageItems.length > 0 ? (
-              <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
                 {pageItems.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}
