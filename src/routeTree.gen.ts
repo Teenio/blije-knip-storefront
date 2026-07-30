@@ -10,7 +10,10 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AlgemeneVoorwaardenRouteImport } from './routes/algemene-voorwaarden'
 import { Route as AssortimentRouteImport } from './routes/assortiment'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as RetourbeleidRouteImport } from './routes/retourbeleid'
 import { Route as ProductIdRouteImport } from './routes/product/$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -18,9 +21,24 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AlgemeneVoorwaardenRoute = AlgemeneVoorwaardenRouteImport.update({
+  id: '/algemene-voorwaarden',
+  path: '/algemene-voorwaarden',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssortimentRoute = AssortimentRouteImport.update({
   id: '/assortiment',
   path: '/assortiment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RetourbeleidRoute = RetourbeleidRouteImport.update({
+  id: '/retourbeleid',
+  path: '/retourbeleid',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductIdRoute = ProductIdRouteImport.update({
@@ -31,31 +49,62 @@ const ProductIdRoute = ProductIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/algemene-voorwaarden': typeof AlgemeneVoorwaardenRoute
   '/assortiment': typeof AssortimentRoute
+  '/privacy': typeof PrivacyRoute
+  '/retourbeleid': typeof RetourbeleidRoute
   '/product/$id': typeof ProductIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/algemene-voorwaarden': typeof AlgemeneVoorwaardenRoute
   '/assortiment': typeof AssortimentRoute
+  '/privacy': typeof PrivacyRoute
+  '/retourbeleid': typeof RetourbeleidRoute
   '/product/$id': typeof ProductIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/algemene-voorwaarden': typeof AlgemeneVoorwaardenRoute
   '/assortiment': typeof AssortimentRoute
+  '/privacy': typeof PrivacyRoute
+  '/retourbeleid': typeof RetourbeleidRoute
   '/product/$id': typeof ProductIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/assortiment' | '/product/$id'
+  fullPaths:
+    | '/'
+    | '/algemene-voorwaarden'
+    | '/assortiment'
+    | '/privacy'
+    | '/retourbeleid'
+    | '/product/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/assortiment' | '/product/$id'
-  id: '__root__' | '/' | '/assortiment' | '/product/$id'
+  to:
+    | '/'
+    | '/algemene-voorwaarden'
+    | '/assortiment'
+    | '/privacy'
+    | '/retourbeleid'
+    | '/product/$id'
+  id:
+    | '__root__'
+    | '/'
+    | '/algemene-voorwaarden'
+    | '/assortiment'
+    | '/privacy'
+    | '/retourbeleid'
+    | '/product/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AlgemeneVoorwaardenRoute: typeof AlgemeneVoorwaardenRoute
   AssortimentRoute: typeof AssortimentRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RetourbeleidRoute: typeof RetourbeleidRoute
   ProductIdRoute: typeof ProductIdRoute
 }
 
@@ -68,11 +117,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/algemene-voorwaarden': {
+      id: '/algemene-voorwaarden'
+      path: '/algemene-voorwaarden'
+      fullPath: '/algemene-voorwaarden'
+      preLoaderRoute: typeof AlgemeneVoorwaardenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assortiment': {
       id: '/assortiment'
       path: '/assortiment'
       fullPath: '/assortiment'
       preLoaderRoute: typeof AssortimentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/retourbeleid': {
+      id: '/retourbeleid'
+      path: '/retourbeleid'
+      fullPath: '/retourbeleid'
+      preLoaderRoute: typeof RetourbeleidRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product/$id': {
@@ -87,7 +157,10 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AlgemeneVoorwaardenRoute: AlgemeneVoorwaardenRoute,
   AssortimentRoute: AssortimentRoute,
+  PrivacyRoute: PrivacyRoute,
+  RetourbeleidRoute: RetourbeleidRoute,
   ProductIdRoute: ProductIdRoute,
 }
 export const routeTree = rootRouteImport

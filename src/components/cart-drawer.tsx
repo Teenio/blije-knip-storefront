@@ -4,8 +4,10 @@ import { formatPrice } from "@/data/catalog";
 import {
   findWrapLine,
   FREE_SHIPPING_THRESHOLD,
-  getWrapVariantId,
+  getWrapVariants,
+  isWrapVariantId,
   useCart,
+  wrapLabelForVariantId,
 } from "@/lib/cart";
 
 function FreeShippingBar({ subtotal }: { subtotal: number }) {
@@ -47,18 +49,30 @@ export function CartDrawer() {
     removeLine,
   } = useCart();
 
-  const wrapVariantId = getWrapVariantId();
+  const wrapVariants = getWrapVariants();
+  const defaultWrapVariantId = wrapVariants[0]?.variantId ?? null;
   const wrapLine = findWrapLine(lines);
-  const hasNonWrapItems = lines.some((line) => line.merchandise.id !== wrapVariantId);
-  const showWrapOption = Boolean(wrapVariantId && hasNonWrapItems);
+  const selectedWrapVariantId = wrapLine?.merchandise.id ?? null;
+  const hasNonWrapItems = lines.some((line) => !isWrapVariantId(line.merchandise.id));
+  const showWrapOption = wrapVariants.length > 0 && hasNonWrapItems;
+  const showStylePicker = showWrapOption && wrapVariants.length > 1 && Boolean(wrapLine);
 
   const toggleWrap = async () => {
-    if (!wrapVariantId || isBusy) return;
+    if (!defaultWrapVariantId || isBusy) return;
     if (wrapLine) {
       await removeLine(wrapLine.id);
     } else {
-      await addItem(wrapVariantId, 1);
+      await addItem(defaultWrapVariantId, 1);
     }
+  };
+
+  const selectWrapStyle = async (variantId: string) => {
+    if (isBusy || !variantId) return;
+    if (wrapLine?.merchandise.id === variantId) return;
+    if (wrapLine) {
+      await removeLine(wrapLine.id);
+    }
+    await addItem(variantId, 1);
   };
 
   return (
@@ -119,10 +133,16 @@ export function CartDrawer() {
           <>
             <ul className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {lines.map((line) => {
-                const isWrap = wrapVariantId != null && line.merchandise.id === wrapVariantId;
+                const isWrap = isWrapVariantId(line.merchandise.id);
                 const title = line.merchandise.product.title;
+                const motifLabel = isWrap
+                  ? wrapLabelForVariantId(line.merchandise.id) ??
+                    (line.merchandise.title !== "Default Title" ? line.merchandise.title : null)
+                  : null;
                 const variantLabel =
-                  line.merchandise.title && line.merchandise.title !== "Default Title"
+                  !isWrap &&
+                  line.merchandise.title &&
+                  line.merchandise.title !== "Default Title"
                     ? line.merchandise.title
                     : null;
                 const image = line.merchandise.image?.url;
@@ -139,6 +159,9 @@ export function CartDrawer() {
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-bold text-brand-ink">{title}</p>
+                        {motifLabel ? (
+                          <p className="text-xs font-semibold text-brand-ink/55">{motifLabel}</p>
+                        ) : null}
                         <p className="text-sm font-black text-brand-green">
                           {formatPrice(lineTotal)}
                         </p>
@@ -226,28 +249,56 @@ export function CartDrawer() {
 
             <div className="space-y-4 border-t border-brand-green/10 bg-white/60 px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {showWrapOption ? (
-                <label
-                  className={`flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-brand-green/15 bg-brand-cream px-4 py-3 transition-colors hover:border-brand-gold ${
+                <div
+                  className={`rounded-2xl border-2 border-brand-green/15 bg-brand-cream px-4 py-3 ${
                     isBusy ? "opacity-60" : ""
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={Boolean(wrapLine)}
-                    disabled={isBusy}
-                    onChange={() => void toggleWrap()}
-                    className="mt-1 h-4 w-4 accent-brand-green"
-                  />
-                  <span className="min-w-0">
-                    <span className="flex items-center gap-1.5 text-sm font-bold text-brand-ink">
-                      <Gift className="h-4 w-4 shrink-0 text-brand-green" aria-hidden />
-                      Versierpapier (+ €0,50)
+                  <label className="flex cursor-pointer items-start gap-3">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(wrapLine)}
+                      disabled={isBusy}
+                      onChange={() => void toggleWrap()}
+                      className="mt-1 h-4 w-4 accent-brand-green"
+                    />
+                    <span className="min-w-0">
+                      <span className="flex items-center gap-1.5 text-sm font-bold text-brand-ink">
+                        <Gift className="h-4 w-4 shrink-0 text-brand-green" aria-hidden />
+                        Versierpapier (+ €0,50)
+                      </span>
+                      <span className="mt-0.5 block text-xs font-semibold text-brand-ink/55">
+                        Laat je bestelling inpakken met versierpapier.
+                      </span>
                     </span>
-                    <span className="mt-0.5 block text-xs font-semibold text-brand-ink/55">
-                      Laat je bestelling inpakken met versierpapier.
-                    </span>
-                  </span>
-                </label>
+                  </label>
+                  {showStylePicker ? (
+                    <fieldset className="mt-3 border-t border-brand-green/10 pt-3">
+                      <legend className="text-xs font-bold uppercase tracking-wider text-brand-ink/50">
+                        Motief
+                      </legend>
+                      <div className="mt-2 flex flex-col gap-2">
+                        {wrapVariants.map(({ label, variantId }) => (
+                          <label
+                            key={variantId}
+                            className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-brand-ink"
+                          >
+                            <input
+                              type="radio"
+                              name="wrap-motif"
+                              value={variantId}
+                              checked={selectedWrapVariantId === variantId}
+                              disabled={isBusy}
+                              onChange={() => void selectWrapStyle(variantId)}
+                              className="accent-brand-green"
+                            />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+                    </fieldset>
+                  ) : null}
+                </div>
               ) : null}
 
               <FreeShippingBar subtotal={subtotal} />

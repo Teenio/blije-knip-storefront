@@ -20,15 +20,44 @@ import {
 const CART_ID_KEY = "blije-knip-cart-id";
 export const FREE_SHIPPING_THRESHOLD = 50;
 
+export type WrapVariant = { label: string; variantId: string };
+
+export function getWrapVariants(): WrapVariant[] {
+  const raw = (import.meta.env.VITE_SHOPIFY_WRAP_VARIANTS as string | undefined)?.trim();
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const list: WrapVariant[] = [];
+      for (const [label, value] of Object.entries(parsed)) {
+        if (typeof value === "string" && value.trim()) {
+          list.push({ label, variantId: value.trim() });
+        }
+      }
+      if (list.length > 0) return list;
+    } catch {
+      /* fall through to legacy single ID */
+    }
+  }
+  const legacy = (import.meta.env.VITE_SHOPIFY_WRAP_VARIANT_ID as string | undefined)?.trim();
+  if (legacy) return [{ label: "Neutraal", variantId: legacy }];
+  return [];
+}
+
+/** @deprecated Prefer getWrapVariants(); kept for any single-ID callers */
 export function getWrapVariantId(): string | null {
-  const id = (import.meta.env.VITE_SHOPIFY_WRAP_VARIANT_ID as string | undefined)?.trim();
-  return id || null;
+  return getWrapVariants()[0]?.variantId ?? null;
+}
+
+export function isWrapVariantId(variantId: string): boolean {
+  return getWrapVariants().some((v) => v.variantId === variantId);
 }
 
 export function findWrapLine(lines: ShopifyCartLine[]): ShopifyCartLine | undefined {
-  const wrapId = getWrapVariantId();
-  if (!wrapId) return undefined;
-  return lines.find((line) => line.merchandise.id === wrapId);
+  return lines.find((line) => isWrapVariantId(line.merchandise.id));
+}
+
+export function wrapLabelForVariantId(variantId: string): string | undefined {
+  return getWrapVariants().find((v) => v.variantId === variantId)?.label;
 }
 
 type CartContextValue = {

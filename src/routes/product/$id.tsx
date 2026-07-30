@@ -22,7 +22,11 @@ export const Route = createFileRoute("/product/$id")({
 const USPS = [
   { Icon: Store, text: "Gratis ophalen in de winkel" },
   { Icon: Truck, text: "Bestelling boven €50 gratis verzending" },
-  { Icon: RotateCcw, text: "Binnen 14 dagen retourneren" },
+  {
+    Icon: RotateCcw,
+    text: "Binnen 14 dagen retourneren",
+    href: "/retourbeleid" as const,
+  },
 ];
 
 function ProductPage() {
@@ -140,12 +144,28 @@ function ProductPage() {
             </div>
 
             <ul className="mt-6 space-y-2.5 rounded-2xl border-2 border-brand-green/10 bg-white/70 p-4 shadow-sm">
-              {usps.map(({ Icon, text }) => (
-                <li key={text} className="flex items-center gap-2.5 text-sm font-semibold text-brand-ink/80">
-                  <Icon className="h-4 w-4 shrink-0 text-brand-green" />
-                  {text}
-                </li>
-              ))}
+              {usps.map((usp) => {
+                const { Icon, text } = usp;
+                const href = "href" in usp ? usp.href : undefined;
+                return (
+                  <li
+                    key={text}
+                    className="flex items-center gap-2.5 text-sm font-semibold text-brand-ink/80"
+                  >
+                    <Icon className="h-4 w-4 shrink-0 text-brand-green" />
+                    {href ? (
+                      <Link
+                        to={href}
+                        className="text-brand-green underline-offset-2 hover:underline"
+                      >
+                        {text}
+                      </Link>
+                    ) : (
+                      text
+                    )}
+                  </li>
+                );
+              })}
             </ul>
             <StockBadge shopifyProductId={product.shopifyProductId} />
 

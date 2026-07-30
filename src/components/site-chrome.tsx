@@ -358,7 +358,23 @@ export function Footer() {
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-brand-cream/10 pt-6 text-xs font-semibold text-brand-cream/60 sm:flex-row">
           <p>© {new Date().getFullYear()} De Blije Knip — Krommenie</p>
-          <p>Met liefde gemaakt voor alle speelvogels.</p>
+          <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+            <Link
+              to="/retourbeleid"
+              className="transition-colors hover:text-brand-gold"
+            >
+              Retourbeleid
+            </Link>
+            <Link to="/privacy" className="transition-colors hover:text-brand-gold">
+              Privacy
+            </Link>
+            <Link
+              to="/algemene-voorwaarden"
+              className="transition-colors hover:text-brand-gold"
+            >
+              Algemene voorwaarden
+            </Link>
+          </nav>
         </div>
       </div>
     </footer>
