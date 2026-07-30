@@ -32,13 +32,25 @@ function RetourbeleidPage() {
 
       <PolicySection title="Hoe retourneren?">
         <p>
-          Neem contact met ons op via de winkel of de contactgegevens op deze
-          website. Vermeld je ordernummer en welk product je wilt retourneren.
-          Daarna maken we de vervolgstappen met je af (ophalen in de winkel of
-          terugsturen).
+          Neem eerst contact met ons op en vermeld je ordernummer en welk product
+          je wilt retourneren. Daarna maken we de vervolgstappen met je af.
         </p>
         <p>
-          Adres: Heiligeweg 95B, 1561 DG Krommenie.
+          Contact:{" "}
+          <a
+            href="mailto:blijknipexampleemail@gmail.com"
+            className="font-bold text-brand-green underline-offset-2 hover:underline"
+          >
+            blijknipexampleemail@gmail.com
+          </a>
+        </p>
+        <p>
+          Terugsturen per post is voor eigen rekening (retourkosten zijn voor
+          de klant).
+        </p>
+        <p>
+          Je kunt het product ook kosteloos naar de winkel brengen: Heiligeweg
+          95B, 1561 DG Krommenie.
         </p>
       </PolicySection>
 
