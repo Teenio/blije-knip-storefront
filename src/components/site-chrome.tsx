@@ -322,7 +322,9 @@ export function Footer() {
               <li className="flex items-start gap-3">
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand-gold" />
                 <span>
-                  Ma – Vr: 10:00 – 18:00
+                  Ma: 12:00 – 18:00
+                  <br />
+                  Di – Vr: 10:00 – 18:00
                   <br />
                   Zaterdag: 10:00 – 17:00
                   <br />
