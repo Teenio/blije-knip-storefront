@@ -26,13 +26,12 @@ export type Product = {
 export type ShowcaseKey = "home" | "assortiment";
 
 export const CATEGORY_OPTIONS = [
-  "LEGO®",
-  "Pokémon",
-  "Funko Pop",
-  "Labubu",
+  "Bordspellen",
+  "Poppen",
+  "Knutsel",
+  "Houten speelgoed",
   "Knuffels",
   "Squishy",
-  "Poppen",
   "Sleutelhangers",
 ] as const;
 
