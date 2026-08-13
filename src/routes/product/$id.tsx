@@ -5,11 +5,8 @@ import { StockBadge } from "@/components/stock-badge";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { CatalogStatusMessage } from "@/components/catalog-status";
 import { ProductGallery } from "@/components/product-gallery";
-import {
-  AverageStars,
-  getPlaceholderReviewSummary,
-  ProductReviews,
-} from "@/components/product-reviews";
+import { AverageStars, ProductReviews } from "@/components/product-reviews";
+import { getGoogleReviewSummary } from "@/data/google-reviews";
 import { ProductCard } from "@/components/product-card";
 import { formatPrice, getSimilarProducts, isStoreExclusiveProduct, productBadges, type Product } from "@/data/catalog";
 import { useShopifyProductByHandle, useShopifyProducts } from "@/hooks/use-shopify-products";
@@ -77,7 +74,7 @@ function ProductPage() {
 
   const gallery = product.images?.length ? product.images : [product.image];
   const similar = getSimilarProducts(allProducts, product, 8);
-  const { average, count } = getPlaceholderReviewSummary();
+  const { average, count } = getGoogleReviewSummary();
   const averageLabel = average.toFixed(1).replace(".", ",");
   const storeExclusive = isStoreExclusiveProduct(product);
   const usps = storeExclusive
@@ -124,11 +121,11 @@ function ProductPage() {
             </p>
             <div
               className="mt-2 flex flex-wrap items-center gap-2"
-              aria-label={`${averageLabel} van 5 sterren, ${count} reviews`}
+              aria-label={`${averageLabel} van 5 sterren, ${count} Google-reviews van de winkel`}
             >
               <AverageStars average={average} size="md" />
               <span className="text-sm font-semibold text-brand-ink/60">
-                {averageLabel} · {count} reviews
+                {averageLabel} · {count} Google-reviews
               </span>
             </div>
 

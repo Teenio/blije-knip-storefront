@@ -44,7 +44,7 @@ export const AGE_OPTIONS = [
   "Volwassenen",
 ] as const;
 
-const PLACEHOLDER_IMAGE = "/images/hero-dumpling.png";
+const PLACEHOLDER_IMAGE = "";
 
 export type ParsedShopifyTags = {
   showAssortiment: boolean;
@@ -104,19 +104,16 @@ export function mapShopifyProduct(node: ShopifyProductNode): Product {
   const fromGallery = (node.images?.nodes ?? []).map((img) => img.url).filter(Boolean);
   const featured = node.featuredImage?.url;
   const images = Array.from(
-    new Set([...(featured ? [featured] : []), ...fromGallery, PLACEHOLDER_IMAGE].filter(Boolean)),
+    new Set([...(featured ? [featured] : []), ...fromGallery].filter(Boolean)),
   );
-  // Drop placeholder if we have real images
-  const realImages =
-    images.length > 1 ? images.filter((url) => url !== PLACEHOLDER_IMAGE) : images;
 
   return {
     id: node.handle,
     name: node.title,
     price,
     oldPrice: compareAt > price ? compareAt : undefined,
-    image: realImages[0] || PLACEHOLDER_IMAGE,
-    images: realImages,
+    image: images[0] || PLACEHOLDER_IMAGE,
+    images,
     category: parsed.category,
     age: parsed.age,
     tag: parsed.tag,

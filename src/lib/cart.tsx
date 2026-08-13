@@ -22,6 +22,11 @@ export const FREE_SHIPPING_THRESHOLD = 50;
 
 export type WrapVariant = { label: string; variantId: string };
 
+export function getWrapProductId(): string | null {
+  const id = (import.meta.env.VITE_SHOPIFY_WRAP_PRODUCT_ID as string | undefined)?.trim();
+  return id || null;
+}
+
 export function getWrapVariants(): WrapVariant[] {
   const raw = (import.meta.env.VITE_SHOPIFY_WRAP_VARIANTS as string | undefined)?.trim();
   if (raw) {
@@ -48,16 +53,24 @@ export function getWrapVariantId(): string | null {
   return getWrapVariants()[0]?.variantId ?? null;
 }
 
-export function isWrapVariantId(variantId: string): boolean {
-  return getWrapVariants().some((v) => v.variantId === variantId);
+export function isWrapVariantId(variantId: string, live?: WrapVariant[]): boolean {
+  const list = live?.length ? live : getWrapVariants();
+  return list.some((v) => v.variantId === variantId);
 }
 
-export function findWrapLine(lines: ShopifyCartLine[]): ShopifyCartLine | undefined {
-  return lines.find((line) => isWrapVariantId(line.merchandise.id));
+export function findWrapLine(
+  lines: ShopifyCartLine[],
+  live?: WrapVariant[],
+): ShopifyCartLine | undefined {
+  return lines.find((line) => isWrapVariantId(line.merchandise.id, live));
 }
 
-export function wrapLabelForVariantId(variantId: string): string | undefined {
-  return getWrapVariants().find((v) => v.variantId === variantId)?.label;
+export function wrapLabelForVariantId(
+  variantId: string,
+  live?: WrapVariant[],
+): string | undefined {
+  const list = live?.length ? live : getWrapVariants();
+  return list.find((v) => v.variantId === variantId)?.label;
 }
 
 type CartContextValue = {

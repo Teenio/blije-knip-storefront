@@ -469,3 +469,54 @@ export async function fetchProductAvailability(
     inventoryAccessDenied: inventoryAccessDenied || undefined,
   };
 }
+
+export async function fetchWrapVariants(
+  productId: string,
+): Promise<Array<{ label: string; variantId: string }>> {
+  if (!hasShopifyConfig() || !productId.trim()) return [];
+
+  const query = `
+    query WrapProductVariants($id: ID!) {
+      product(id: $id) {
+        variants(first: 25) {
+          nodes {
+            id
+            title
+            availableForSale
+            selectedOptions {
+              name
+              value
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const data = await storefrontFetch<{
+    product: {
+      variants?: {
+        nodes: Array<{
+          id: string;
+          title: string;
+          availableForSale: boolean;
+          selectedOptions?: Array<{ name: string; value: string }>;
+        }>;
+      };
+    } | null;
+  }>(query, { id: toProductGid(productId) });
+
+  const nodes = data?.product?.variants?.nodes ?? [];
+  const list: Array<{ label: string; variantId: string }> = [];
+  for (const node of nodes) {
+    if (!node.availableForSale) continue;
+    const optionLabel = node.selectedOptions?.find((o) => o.value && o.value !== "Default Title")
+      ?.value;
+    const label =
+      optionLabel && optionLabel !== "Default Title" ? optionLabel : node.title.replace(/\s*\/\s*/g, " · ");
+    if (label === "Default Title") continue;
+    list.push({ label, variantId: node.id });
+  }
+  return list;
+}
+

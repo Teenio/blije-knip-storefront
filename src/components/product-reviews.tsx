@@ -1,31 +1,8 @@
-import { Star } from "lucide-react";
-
-export const PLACEHOLDER_REVIEWS = [
-  {
-    name: "Lisa",
-    rating: 5,
-    text: "Super leuk product, snel klaar om op te halen in de winkel. Aanrader!",
-  },
-  {
-    name: "Mark",
-    rating: 4,
-    text: "Mooie kwaliteit en leuk voor een cadeautje. Kom zeker terug.",
-  },
-  {
-    name: "Sanne",
-    rating: 5,
-    text: "De kids zijn er blij mee. Fijne service van De Blije Knip.",
-  },
-];
-
-export function getPlaceholderReviewSummary(): { average: number; count: number } {
-  const count = PLACEHOLDER_REVIEWS.length;
-  const average =
-    count === 0
-      ? 0
-      : PLACEHOLDER_REVIEWS.reduce((sum, r) => sum + r.rating, 0) / count;
-  return { average, count };
-}
+import { useRef } from "react";
+import { Link } from "@tanstack/react-router";
+import { BadgeCheck, Star } from "lucide-react";
+import { getFeaturedGoogleReviews } from "@/data/google-reviews";
+import { useAutoScroll } from "@/hooks/use-auto-scroll";
 
 /** Filled / half / empty stars from a 0–5 average. */
 export function AverageStars({
@@ -61,26 +38,56 @@ export function AverageStars({
 }
 
 export function ProductReviews() {
+  const reviews = getFeaturedGoogleReviews(4);
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const { pause, resume, resumeSoon } = useAutoScroll(scrollerRef, true);
+
   return (
-    <section className="mt-12 border-t border-brand-green/10 pt-10">
-      <h2 className="font-display text-2xl font-black text-brand-green sm:text-3xl">Reviews</h2>
-      <p className="mt-2 text-sm font-semibold text-brand-ink/50">
-        Voorbeeldreviews — live klantreviews volgen later.
-      </p>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-        {PLACEHOLDER_REVIEWS.map((r) => (
-          <li
+    <section
+      className="mt-12 border-t border-brand-green/10 pt-10"
+      onMouseEnter={pause}
+      onMouseLeave={resume}
+    >
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-2xl font-black text-brand-green sm:text-3xl">Reviews</h2>
+          <p className="mt-2 text-sm font-semibold text-brand-ink/50">
+            Google-reviews van de winkel
+          </p>
+        </div>
+        <Link
+          to="/"
+          hash="google-reviews"
+          className="text-sm font-bold text-brand-green underline-offset-2 hover:underline"
+        >
+          Meer reviews
+        </Link>
+      </div>
+      <div
+        ref={scrollerRef}
+        onPointerDown={pause}
+        onPointerUp={resumeSoon}
+        className="mt-5 -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {reviews.map((r) => (
+          <article
             key={r.name}
-            className="rounded-2xl border-2 border-brand-green/10 bg-white/80 p-5 shadow-sm"
+            className="w-64 shrink-0 snap-start rounded-2xl border-2 border-brand-green/10 bg-white/80 p-4 shadow-sm transition-transform duration-300 hover:-translate-y-0.5 sm:w-72"
           >
             <AverageStars average={r.rating} />
-            <p className="mt-3 text-sm font-semibold leading-relaxed text-brand-ink/75">{r.text}</p>
-            <p className="mt-3 text-xs font-bold uppercase tracking-wider text-brand-green">
+            <p className="mt-2 line-clamp-4 text-sm font-medium leading-relaxed text-brand-ink/75">
+              {r.text}
+            </p>
+            <p className="mt-2 text-xs font-bold uppercase tracking-wider text-brand-green">
               {r.name}
             </p>
-          </li>
+            <p className="mt-0.5 flex items-center gap-1 text-[11px] font-semibold text-brand-ink/45">
+              <BadgeCheck className="h-3.5 w-3.5 text-brand-green" aria-label="Google-review" />
+              Google · {r.when}
+            </p>
+          </article>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

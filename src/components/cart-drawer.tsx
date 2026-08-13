@@ -1,14 +1,18 @@
 import { Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { Gift, Minus, Plus, ShoppingBasket, Truck, X } from "lucide-react";
 import { formatPrice } from "@/data/catalog";
 import {
   findWrapLine,
   FREE_SHIPPING_THRESHOLD,
+  getWrapProductId,
   getWrapVariants,
   isWrapVariantId,
   useCart,
   wrapLabelForVariantId,
+  type WrapVariant,
 } from "@/lib/cart";
+import { fetchWrapVariants } from "@/lib/shopify";
 
 function FreeShippingBar({ subtotal }: { subtotal: number }) {
   const remaining = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
@@ -49,26 +53,51 @@ export function CartDrawer() {
     removeLine,
   } = useCart();
 
-  const wrapVariants = getWrapVariants();
+  const [liveWrapVariants, setLiveWrapVariants] = useState<WrapVariant[]>(() => getWrapVariants());
+  const [wrapOn, setWrapOn] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const productId = getWrapProductId();
+    if (!productId) return;
+    let cancelled = false;
+    void fetchWrapVariants(productId)
+      .then((list) => {
+        if (cancelled || list.length === 0) return;
+        setLiveWrapVariants(list);
+      })
+      .catch(() => {
+        /* keep env JSON / legacy ID fallback */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  const wrapVariants = liveWrapVariants.length > 0 ? liveWrapVariants : getWrapVariants();
   const defaultWrapVariantId = wrapVariants[0]?.variantId ?? null;
-  const wrapLine = findWrapLine(lines);
-  const selectedWrapVariantId = wrapLine?.merchandise.id ?? null;
-  const hasNonWrapItems = lines.some((line) => !isWrapVariantId(line.merchandise.id));
+  const wrapLine = findWrapLine(lines, wrapVariants);
+  const selectedWrapVariantId = wrapLine?.merchandise.id ?? defaultWrapVariantId;
+  const hasNonWrapItems = lines.some((line) => !isWrapVariantId(line.merchandise.id, wrapVariants));
   const showWrapOption = wrapVariants.length > 0 && hasNonWrapItems;
-  const showStylePicker = showWrapOption && wrapVariants.length > 1 && Boolean(wrapLine);
+  const wrapEnabled = wrapOn || Boolean(wrapLine);
+  const showStylePicker = showWrapOption && wrapVariants.length > 1 && wrapEnabled;
 
   const toggleWrap = async () => {
     if (!defaultWrapVariantId || isBusy) return;
-    if (wrapLine) {
-      await removeLine(wrapLine.id);
+    if (wrapEnabled) {
+      setWrapOn(false);
+      if (wrapLine) await removeLine(wrapLine.id);
     } else {
-      await addItem(defaultWrapVariantId, 1);
+      setWrapOn(true);
+      await addItem(selectedWrapVariantId ?? defaultWrapVariantId, 1);
     }
   };
 
   const selectWrapStyle = async (variantId: string) => {
     if (isBusy || !variantId) return;
     if (wrapLine?.merchandise.id === variantId) return;
+    setWrapOn(true);
     if (wrapLine) {
       await removeLine(wrapLine.id);
     }
@@ -133,10 +162,10 @@ export function CartDrawer() {
           <>
             <ul className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
               {lines.map((line) => {
-                const isWrap = isWrapVariantId(line.merchandise.id);
+                const isWrap = isWrapVariantId(line.merchandise.id, wrapVariants);
                 const title = line.merchandise.product.title;
                 const motifLabel = isWrap
-                  ? wrapLabelForVariantId(line.merchandise.id) ??
+                  ? wrapLabelForVariantId(line.merchandise.id, wrapVariants) ??
                     (line.merchandise.title !== "Default Title" ? line.merchandise.title : null)
                   : null;
                 const variantLabel =
@@ -257,7 +286,7 @@ export function CartDrawer() {
                   <label className="flex cursor-pointer items-start gap-3">
                     <input
                       type="checkbox"
-                      checked={Boolean(wrapLine)}
+                      checked={wrapEnabled}
                       disabled={isBusy}
                       onChange={() => void toggleWrap()}
                       className="mt-1 h-4 w-4 accent-brand-green"

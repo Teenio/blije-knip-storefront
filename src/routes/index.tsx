@@ -15,11 +15,15 @@ import {
   Tag,
   Dices,
   Palette,
+  BadgeCheck,
 } from "lucide-react";
 import { Footer, Header, TopBar, STORE_MAPS_URL } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import { AGE_OPTIONS, formatPrice, type Product } from "@/data/catalog";
+import { GOOGLE_REVIEWS } from "@/data/google-reviews";
+import { AverageStars } from "@/components/product-reviews";
+import { useAutoScroll } from "@/hooks/use-auto-scroll";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -38,6 +42,7 @@ function Index() {
         <ProductCarousel id="nieuw" />
         <AgeFilters id="leeftijden" />
         <Surprise />
+        <GoogleReviewsCarousel />
       </main>
       <Footer />
     </div>
@@ -45,37 +50,16 @@ function Index() {
 }
 
 /* ---------- Hero banner (webshop style) ---------- */
-const HERO_FALLBACK = {
-  id: "fallback",
-  name: "Dumpling sleutelhanger",
-  price: 3.99,
-  image: "/images/hero-dumpling.png",
-  tag: "Nieuw!",
-} as const;
-
 const HERO_SLIDE_MS = 5000;
 
 function HeroBanner() {
   const { products } = useShopifyShowcase("home", 6);
-  const slides =
-    products.length > 0
-      ? products
-      : [
-          {
-            id: HERO_FALLBACK.id,
-            name: HERO_FALLBACK.name,
-            price: HERO_FALLBACK.price,
-            image: HERO_FALLBACK.image,
-            tag: HERO_FALLBACK.tag,
-            category: "",
-            age: "",
-          } satisfies Product,
-        ];
-
+  const slides = products;
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = slides.length;
-  const current = slides[Math.min(index, count - 1)]!;
+  const current = count > 0 ? slides[Math.min(index, count - 1)]! : null;
+  const isLive = products.length > 0;
 
   useEffect(() => {
     setIndex(0);
@@ -91,8 +75,6 @@ function HeroBanner() {
 
   const prev = () => setIndex((i) => (i - 1 + count) % count);
   const next = () => setIndex((i) => (i + 1) % count);
-
-  const isLive = products.length > 0;
 
   return (
     <section className="px-4 pt-6 sm:px-6 lg:px-8">
@@ -147,47 +129,57 @@ function HeroBanner() {
             onMouseLeave={() => setPaused(false)}
           >
             <div className="relative rotate-2 overflow-hidden rounded-[2rem] border-4 border-brand-gold bg-brand-cream p-3 shadow-2xl transition-transform hover:rotate-0">
-              <span className="absolute left-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-green px-3 py-1 text-xs font-bold text-brand-gold shadow-md">
-                <PartyPopper className="h-3.5 w-3.5" /> Nieuw binnen
-              </span>
-
-              {count > 1 && (
+              {current ? (
                 <>
-                  <button
-                    type="button"
-                    aria-label="Vorige"
-                    onClick={prev}
-                    className="absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Volgende"
-                    onClick={next}
-                    className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
+                  <span className="absolute left-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-green px-3 py-1 text-xs font-bold text-brand-gold shadow-md">
+                    <PartyPopper className="h-3.5 w-3.5" /> Nieuw binnen
+                  </span>
+
+                  {count > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Vorige"
+                        onClick={prev}
+                        className="absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Volgende"
+                        onClick={next}
+                        className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+
+                  <HeroProductSlide product={current} isLive={isLive} slideKey={current.id} />
+
+                  {count > 1 && (
+                    <div className="mt-2 flex justify-center gap-1.5 pb-1">
+                      {slides.map((p, i) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          aria-label={`Slide ${i + 1}`}
+                          aria-current={i === index}
+                          onClick={() => setIndex(i)}
+                          className={`h-2 rounded-full transition-all ${
+                            i === index
+                              ? "w-5 bg-brand-green"
+                              : "w-2 bg-brand-green/25 hover:bg-brand-green/50"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
                 </>
-              )}
-
-              <HeroProductSlide product={current} isLive={isLive} slideKey={current.id} />
-
-              {count > 1 && (
-                <div className="mt-2 flex justify-center gap-1.5 pb-1">
-                  {slides.map((p, i) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      aria-label={`Slide ${i + 1}`}
-                      aria-current={i === index}
-                      onClick={() => setIndex(i)}
-                      className={`h-2 rounded-full transition-all ${
-                        i === index ? "w-5 bg-brand-green" : "w-2 bg-brand-green/25 hover:bg-brand-green/50"
-                      }`}
-                    />
-                  ))}
+              ) : (
+                <div className="grid aspect-square w-full place-items-center rounded-[1.5rem] bg-white">
+                  <p className="text-sm font-bold text-brand-ink/45">Laden…</p>
                 </div>
               )}
             </div>
@@ -255,20 +247,28 @@ function Carousel({
   eyebrow,
   children,
   id,
+  autoScroll = false,
 }: {
   title: string;
   eyebrow?: string;
   children: React.ReactNode;
   id?: string;
+  autoScroll?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { pause, resume, resumeSoon } = useAutoScroll(ref, autoScroll);
   const scroll = (dir: 1 | -1) => {
     const el = ref.current;
     if (!el) return;
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
   };
   return (
-    <section id={id} className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <section
+      id={id}
+      className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
+      onMouseEnter={pause}
+      onMouseLeave={resume}
+    >
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div className="min-w-0">
@@ -300,6 +300,8 @@ function Carousel({
         </div>
         <div
           ref={ref}
+          onPointerDown={pause}
+          onPointerUp={resumeSoon}
           className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5"
         >
           {children}
@@ -310,7 +312,17 @@ function Carousel({
 }
 
 /* ---------- Category carousel ---------- */
-const CATEGORIES = [
+type CategoryTile = {
+  icon: typeof Tag;
+  title: string;
+  tint: string;
+  desc: string;
+  image?: string;
+  param?: string;
+  sort?: "nieuw";
+};
+
+const CATEGORIES: CategoryTile[] = [
   { icon: Tag, title: "Actie!", tint: "sky", desc: "Elke week nieuwe deals" },
   { icon: Sparkles, title: "Nieuw", tint: "gold", desc: "Vers binnen", sort: "nieuw" as const },
   {
@@ -629,5 +641,28 @@ function Surprise() {
         </div>
       </div>
     </section>
+  );
+}
+
+function GoogleReviewsCarousel() {
+  return (
+    <Carousel id="google-reviews" eyebrow="Google-reviews" title="Wat klanten zeggen" autoScroll>
+      {GOOGLE_REVIEWS.map((r) => (
+        <article
+          key={r.name}
+          className="flex w-72 shrink-0 snap-start flex-col rounded-3xl border-2 border-brand-green/10 bg-white p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1 sm:w-80"
+        >
+          <AverageStars average={r.rating} size="md" />
+          <p className="mt-4 flex-1 text-sm font-semibold leading-relaxed text-brand-ink/80">
+            {r.text}
+          </p>
+          <p className="mt-4 text-sm font-bold text-brand-green">{r.name}</p>
+          <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-brand-ink/45">
+            <BadgeCheck className="h-3.5 w-3.5 text-brand-green" aria-label="Google-review" />
+            Google · {r.when}
+          </p>
+        </article>
+      ))}
+    </Carousel>
   );
 }

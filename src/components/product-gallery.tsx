@@ -15,14 +15,20 @@ export function ProductGallery({
   badge?: string;
   badges?: string[];
 }) {
-  const list = images.length ? images : ["/images/hero-dumpling.png"];
+  const list = images.filter(Boolean);
   const [index, setIndex] = useState(0);
-  const current = list[Math.min(index, list.length - 1)]!;
+  const current = list.length ? list[Math.min(index, list.length - 1)]! : null;
   const badgeList = badges?.length ? badges : badge ? [badge] : [];
   const pointerStartX = useRef<number | null>(null);
 
-  const prev = () => setIndex((i) => (i - 1 + list.length) % list.length);
-  const next = () => setIndex((i) => (i + 1) % list.length);
+  const prev = () => {
+    if (list.length < 2) return;
+    setIndex((i) => (i - 1 + list.length) % list.length);
+  };
+  const next = () => {
+    if (list.length < 2) return;
+    setIndex((i) => (i + 1) % list.length);
+  };
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (list.length < 2) return;
@@ -55,12 +61,18 @@ export function ProductGallery({
             <ProductBadgeSlider badges={badgeList} shape="rounded" />
           </div>
         ) : null}
-        <img
-          src={current}
-          alt={alt}
-          draggable={false}
-          className="aspect-square w-full select-none object-contain p-4 sm:p-6"
-        />
+        {current ? (
+          <img
+            src={current}
+            alt={alt}
+            draggable={false}
+            className="aspect-square w-full select-none object-contain p-4 sm:p-6"
+          />
+        ) : (
+          <div className="grid aspect-square w-full place-items-center bg-brand-cream/60">
+            <p className="text-sm font-semibold text-brand-ink/40">Geen afbeelding</p>
+          </div>
+        )}
       </div>
 
       {list.length > 1 && (
