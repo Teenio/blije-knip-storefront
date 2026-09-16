@@ -11,6 +11,7 @@ import { ProductCard } from "@/components/product-card";
 import { formatPrice, getSimilarProducts, isStoreExclusiveProduct, productBadges, type Product } from "@/data/catalog";
 import { useShopifyProductByHandle, useShopifyProducts } from "@/hooks/use-shopify-products";
 import { hasShopifyConfig } from "@/lib/shopify";
+import { FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
 
 export const Route = createFileRoute("/product/$id")({
   component: ProductPage,
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/product/$id")({
 
 const USPS = [
   { Icon: Store, text: "Gratis ophalen in de winkel" },
-  { Icon: Truck, text: "Bestelling boven €50 gratis verzending" },
+  { Icon: Truck, text: `Bestelling boven €${FREE_SHIPPING_THRESHOLD} gratis verzending` },
   {
     Icon: RotateCcw,
     text: "Binnen 14 dagen retourneren",

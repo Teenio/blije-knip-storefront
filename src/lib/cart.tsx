@@ -18,7 +18,7 @@ import {
 } from "@/lib/shopify";
 
 const CART_ID_KEY = "blije-knip-cart-id";
-export const FREE_SHIPPING_THRESHOLD = 50;
+export const FREE_SHIPPING_THRESHOLD = 100;
 
 export type WrapVariant = { label: string; variantId: string };
 

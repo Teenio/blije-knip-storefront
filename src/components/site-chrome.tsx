@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { formatPrice } from "@/data/catalog";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
-import { useCart } from "@/lib/cart";
+import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
 
 export const STORE_MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=Heiligeweg+95B,+1561+DG+Krommenie";
@@ -31,7 +31,6 @@ export const NAV: NavItem[] = [
   { label: "Nieuw", kind: "route", to: "/assortiment", search: { badge: "Nieuw" } },
   { label: "Acties", kind: "hash", href: "/#acties" },
   { label: "Leeftijden", kind: "hash", href: "/#leeftijden" },
-  { label: "Verrassingspakketten", kind: "hash", href: "/#verrassingspakketten" },
 ];
 
 const navLinkClass =
@@ -61,7 +60,7 @@ function NavLink({ item, className }: { item: NavItem; className: string }) {
 
 export function TopBar() {
   const items = [
-    { Icon: Truck, text: "Bestelling boven €50 gratis verzending" },
+    { Icon: Truck, text: `Bestelling boven €${FREE_SHIPPING_THRESHOLD} gratis verzending` },
     { Icon: Store, text: "Gratis ophalen in de winkel" },
     { Icon: BadgeCheck, text: "Wekelijks nieuw & unieke items" },
   ];
@@ -353,7 +352,7 @@ export function Footer() {
               ))}
             </div>
             <p className="mt-6 text-xs font-semibold text-brand-cream/60">
-              Blijf op de hoogte van nieuwe pakketten en trends!
+              Blijf op de hoogte van nieuwe producten en trends!
             </p>
           </div>
         </div>

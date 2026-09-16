@@ -2,8 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Sparkles,
-  Gift,
-  MapPin,
   ArrowRight,
   Star,
   ChevronLeft,
@@ -17,7 +15,7 @@ import {
   Palette,
   BadgeCheck,
 } from "lucide-react";
-import { Footer, Header, TopBar, STORE_MAPS_URL } from "@/components/site-chrome";
+import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import { AGE_OPTIONS, formatPrice, type Product } from "@/data/catalog";
@@ -41,7 +39,6 @@ function Index() {
         <PromoTiles id="acties" />
         <ProductCarousel id="nieuw" />
         <AgeFilters id="leeftijden" />
-        <Surprise />
         <GoogleReviewsCarousel />
       </main>
       <Footer />
@@ -103,16 +100,16 @@ function HeroBanner() {
               Ontdek de leukste verrassingen bij De Blije Knip!
             </h1>
             <p className="mt-5 text-lg font-semibold text-brand-cream/90 sm:text-xl">
-              Speelgoed, trends & mysterypakketten — vers uit Krommenie.
+              Speelgoed en trends — vers uit Krommenie.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 md:justify-start">
-              <a
-                href="#verrassingspakketten"
+              <Link
+                to="/assortiment"
                 className="group inline-flex items-center gap-2 rounded-full bg-brand-gold px-7 py-4 text-base font-bold text-brand-gold-foreground shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)]"
               >
-                Bekijk verrassingspakketten
+                Bekijk assortiment
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </a>
+              </Link>
               <Link
                 to="/assortiment"
                 search={{ sort: "nieuw" }}
@@ -563,81 +560,6 @@ function AgeFilters({ id }: { id?: string }) {
               <Star className="h-4 w-4 text-brand-gold-foreground/70 group-hover:text-brand-gold-foreground" />
             </Link>
           ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Surprise (kept) ---------- */
-function Surprise() {
-  return (
-    <section id="verrassingspakketten" className="px-4 pb-24 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl">
-        <div className="relative overflow-hidden rounded-[2.5rem] border-4 border-brand-gold bg-brand-green-soft p-8 sm:p-12 lg:p-16">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-gold/30 blur-3xl"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-brand-green/20 blur-3xl"
-          />
-
-          <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-brand-gold px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-gold-foreground">
-                <Gift className="h-3.5 w-3.5" /> Bestseller
-              </span>
-              <h2 className="mt-5 font-display text-3xl font-black leading-tight text-brand-green sm:text-4xl lg:text-5xl">
-                Onze Bekende Mysterypakketten!
-              </h2>
-              <p className="mt-5 max-w-xl text-base font-semibold leading-relaxed text-brand-ink/80 sm:text-lg">
-                Ontdek onze mysterypakketten vol nieuwe producten en verrassingen. Elke keer iets
-                anders — leuk voor jezelf of als uniek cadeau!{" "}
-                <span className="text-brand-green">Slechts €2,79 per 100 gram.</span>
-              </p>
-              <p className="mt-4 flex items-center gap-2 text-sm font-bold text-brand-ink/70">
-                <MapPin className="h-4 w-4 shrink-0 text-brand-green" />
-                Kom snuffelen tussen de pakketten — Heiligeweg 95B, Krommenie.
-              </p>
-
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <a
-                  href={STORE_MAPS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2 rounded-full bg-brand-green px-7 py-4 text-base font-bold text-brand-gold shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)]"
-                >
-                  Route naar de winkel
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </a>
-              </div>
-
-              <p className="mt-6 text-xs font-semibold italic text-brand-ink/60">
-                Let op: Geen retouren op mysterypakketten.
-              </p>
-            </div>
-
-            <div className="relative">
-              <div className="overflow-hidden rounded-3xl border-4 border-brand-green bg-brand-cream shadow-xl transition-transform hover:-rotate-1">
-                <img
-                  src="/images/mystery-pakketten.png"
-                  alt="Mysterypakketten campagne bij De Blije Knip — Heiligeweg 95B Krommenie"
-                  className="aspect-square w-full object-cover"
-                />
-                <div className="flex items-center justify-between gap-3 px-5 py-4">
-                  <p className="text-sm font-bold text-brand-ink/70">Vanaf</p>
-                  <p className="font-display text-3xl font-black text-brand-green">
-                    €2,79 <span className="text-sm font-bold text-brand-ink/60">/ 100g</span>
-                  </p>
-                </div>
-              </div>
-              <span className="absolute -left-3 -top-3 rotate-[-6deg] rounded-full bg-brand-gold px-4 py-1.5 text-xs font-black uppercase tracking-wider text-brand-gold-foreground shadow-lg">
-                Mysterypakketten!
-              </span>
-            </div>
-          </div>
         </div>
       </div>
     </section>

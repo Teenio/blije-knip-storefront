@@ -54,12 +54,6 @@ function RetourbeleidPage() {
         </p>
       </PolicySection>
 
-      <PolicySection title="Uitzonderingen">
-        <p>
-          Op mysterypakketten / verrassingspakketten is geen retour mogelijk.
-        </p>
-      </PolicySection>
-
       <PolicySection title="Meer informatie">
         <p>
           Zie ook onze{" "}

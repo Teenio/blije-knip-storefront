@@ -83,14 +83,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         name: "description",
         content:
-          "De Blije Knip in Krommenie: Pokémon, trend artikelen en mysterypakketten voor jong en oud.",
+          "De Blije Knip in Krommenie: speelgoed en trend artikelen voor jong en oud.",
       },
       { name: "author", content: "De Blije Knip" },
       { property: "og:title", content: "De Blije Knip — Speelgoedwinkel in Krommenie" },
       {
         property: "og:description",
         content:
-          "Ontdek de leukste verrassingen: Pokémon, speelgoed en mysterypakketten. Kom langs aan de Heiligeweg 95B.",
+          "Ontdek de leukste verrassingen: speelgoed en trend artikelen. Kom langs aan de Heiligeweg 95B.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

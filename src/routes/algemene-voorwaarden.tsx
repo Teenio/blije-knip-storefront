@@ -52,7 +52,6 @@ function AlgemeneVoorwaardenPage() {
             retourbeleid
           </Link>
           . Kort samengevat: binnen 14 dagen, in originele staat en ongebruikt.
-          Op mysterypakketten is geen retour mogelijk.
         </p>
       </PolicySection>
 
