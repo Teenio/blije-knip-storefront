@@ -1,10 +1,16 @@
-<!-- LOVABLE:BEGIN -->
-> [!IMPORTANT]
-> This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
-> published git history — force pushing, or rebasing/amending/squashing commits
-> that are already pushed — as it rewrites history on Lovable's side and the
-> user will likely lose their project history.
->
-> Commits you push to the connected branch sync back to Lovable and show up in
-> the editor, so keep the branch in a working state.
-<!-- LOVABLE:END -->
+# De Blije Knip storefront
+
+Custom storefront (TanStack Start + Vite + Shopify Storefront API). Development happens in Cursor, not Lovable.
+
+## Catalog
+
+- Products come live from Shopify. Tags: `showcase:assortiment`, `showcase:home`, `categorie:…`, `leeftijd:…`, `badge:…`.
+- Wrap styles load from the Versierpapier product (`VITE_SHOPIFY_WRAP_PRODUCT_ID`); env JSON is fallback.
+
+## Shipping
+
+- Storefront free-shipping threshold is `FREE_SHIPPING_THRESHOLD` in `src/lib/cart.tsx` (€100). Shopify shipping rates are configured in Admin.
+
+## Git
+
+- Do not force-push or rebase/amend commits that are already on the remote unless the user asks.
