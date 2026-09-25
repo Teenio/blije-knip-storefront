@@ -14,8 +14,10 @@ import {
   Dices,
   Palette,
   BadgeCheck,
+  MapPin,
+  Store,
 } from "lucide-react";
-import { Footer, Header, TopBar } from "@/components/site-chrome";
+import { Footer, Header, TopBar, STORE_MAPS_URL } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import { AGE_OPTIONS, formatPrice, type Product } from "@/data/catalog";
@@ -39,6 +41,7 @@ function Index() {
         <PromoTiles id="acties" />
         <ProductCarousel id="nieuw" />
         <AgeFilters id="leeftijden" />
+        <AboutStore />
         <GoogleReviewsCarousel />
       </main>
       <Footer />
@@ -560,6 +563,66 @@ function AgeFilters({ id }: { id?: string }) {
               <Star className="h-4 w-4 text-brand-gold-foreground/70 group-hover:text-brand-gold-foreground" />
             </Link>
           ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Over de winkel ---------- */
+function AboutStore() {
+  return (
+    <section id="winkel" className="px-4 pb-24 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="relative overflow-hidden rounded-[2.5rem] border-4 border-brand-gold bg-brand-green-soft p-8 sm:p-12 lg:p-16">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-gold/30 blur-3xl"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-brand-green/20 blur-3xl"
+          />
+
+          <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand-gold px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-gold-foreground">
+                <Store className="h-3.5 w-3.5" /> Over de winkel
+              </span>
+              <h2 className="mt-5 font-display text-3xl font-black leading-tight text-brand-green sm:text-4xl lg:text-5xl">
+                Welkom bij De Blije Knip
+              </h2>
+              <p className="mt-5 max-w-xl text-base font-semibold leading-relaxed text-brand-ink/80 sm:text-lg">
+              Speelgoed is hier het hoofdproduct — geen bijzaak. Het is mijn passie en ik wil graag dat jij er ook plezier in beleeft.
+              </p>
+              <p className="mt-4 flex items-start gap-2 text-sm font-bold text-brand-ink/70">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
+                Kom langs aan de Heiligeweg 95B
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <a
+                  href={STORE_MAPS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group inline-flex items-center gap-2 rounded-full bg-brand-green px-7 py-4 text-base font-bold text-brand-gold shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)]"
+                >
+                  Route naar de winkel
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                </a>
+              </div>
+            </div>
+
+            <div className="relative">
+              <div className="overflow-hidden rounded-3xl border-4 border-brand-green bg-brand-cream shadow-xl">
+                <img
+                  src="/images/winkel-heiligeweg.webp"
+                  alt="De Blije Knip aan de Heiligeweg 95B in Krommenie"
+                  className="aspect-square w-full object-cover"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
