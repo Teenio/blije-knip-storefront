@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Sparkles,
   ArrowRight,
@@ -14,16 +14,16 @@ import {
   Dices,
   Palette,
   BadgeCheck,
-  MapPin,
-  Store,
+  Mail,
 } from "lucide-react";
-import { Footer, Header, TopBar, STORE_MAPS_URL } from "@/components/site-chrome";
+import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import { AGE_OPTIONS, formatPrice, type Product } from "@/data/catalog";
 import { GOOGLE_REVIEWS } from "@/data/google-reviews";
 import { AverageStars } from "@/components/product-reviews";
 import { useAutoScroll } from "@/hooks/use-auto-scroll";
+import { subscribeToNewsletter } from "@/lib/shopify";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -37,12 +37,12 @@ function Index() {
       <main>
         <HeroBanner />
         <Categories id="assortiment" />
+        <AgeFilters id="leeftijden" />
         <RecommendedForYou />
         <PromoTiles id="acties" />
         <ProductCarousel id="nieuw" />
-        <AgeFilters id="leeftijden" />
-        <AboutStore />
         <GoogleReviewsCarousel />
+        <NewsletterSignup />
       </main>
       <Footer />
     </div>
@@ -437,18 +437,14 @@ function PromoTiles({ id }: { id?: string }) {
               className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-brand-green-deep/85 via-brand-green-deep/35 to-transparent"
             />
             <div className="relative">
-              <span className="inline-block rounded-full bg-brand-green px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-gold">
+              <span className="inline-block rounded-full bg-brand-green/70 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-gold backdrop-blur-sm">
                 {eyebrow}
               </span>
-              <div className="mt-3 rounded-2xl bg-brand-green px-3 py-2">
+              <div className="mt-3 rounded-2xl bg-brand-green/55 px-3 py-2 backdrop-blur-sm">
                 <h3 className="font-display text-2xl font-black leading-tight text-brand-gold sm:text-3xl">
                   {title}
                 </h3>
                 <p className="mt-1.5 text-sm font-semibold text-brand-gold/90">{desc}</p>
-              </div>
-              <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-green px-4 py-2 text-sm font-bold text-brand-gold shadow-[0_4px_0_-1px_var(--brand-green-deep)] transition-all group-hover:-translate-y-0.5">
-                Shop nu
-                <ArrowRight className="h-4 w-4" />
               </div>
             </div>
           </Link>
@@ -569,10 +565,30 @@ function AgeFilters({ id }: { id?: string }) {
   );
 }
 
-/* ---------- Over de winkel ---------- */
-function AboutStore() {
+/* ---------- Nieuwsbrief ---------- */
+function NewsletterSignup() {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    const result = await subscribeToNewsletter(email);
+    setBusy(false);
+    if (result.ok) {
+      setSuccess(true);
+      setEmail("");
+    } else {
+      setError(result.error ?? "Aanmelden is even niet mogelijk.");
+    }
+  };
+
   return (
-    <section id="winkel" className="px-4 pb-24 sm:px-6 lg:px-8">
+    <section id="nieuwsbrief" className="px-4 pb-24 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="relative overflow-hidden rounded-[2.5rem] border-4 border-brand-gold bg-brand-green-soft p-8 sm:p-12 lg:p-16">
           <div
@@ -587,30 +603,63 @@ function AboutStore() {
           <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-brand-gold px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-gold-foreground">
-                <Store className="h-3.5 w-3.5" /> Over de winkel
+                <Mail className="h-3.5 w-3.5" /> Nieuwsbrief
               </span>
               <h2 className="mt-5 font-display text-3xl font-black leading-tight text-brand-green sm:text-4xl lg:text-5xl">
-                Welkom bij De Blije Knip
+                Korting en nieuws in je inbox
               </h2>
               <p className="mt-5 max-w-xl text-base font-semibold leading-relaxed text-brand-ink/80 sm:text-lg">
-              Speelgoed is hier het hoofdproduct — geen bijzaak. Het is mijn passie en ik wil graag dat jij er ook plezier in beleeft.
-              </p>
-              <p className="mt-4 flex items-start gap-2 text-sm font-bold text-brand-ink/70">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-green" />
-                Kom langs aan de Heiligeweg 95B
+                Schrijf je in met je e-mail en blijf als eerste op de hoogte van acties, nieuw
+                speelgoed en extra’s.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <a
-                  href={STORE_MAPS_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2 rounded-full bg-brand-green px-7 py-4 text-base font-bold text-brand-gold shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)]"
-                >
-                  Route naar de winkel
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </a>
-              </div>
+              {success ? (
+                <p className="mt-8 text-base font-bold text-brand-green">
+                  Gelukt! Je bent aangemeld.
+                </p>
+              ) : (
+                <form onSubmit={(e) => void onSubmit(e)} className="mt-8 space-y-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+                    <label className="sr-only" htmlFor="newsletter-email">
+                      E-mailadres
+                    </label>
+                    <input
+                      id="newsletter-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="jouw@email.nl"
+                      value={email}
+                      disabled={busy}
+                      onChange={(ev) => setEmail(ev.target.value)}
+                      className="h-14 min-w-0 flex-1 rounded-full border-2 border-brand-green/20 bg-white px-5 text-sm font-semibold text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-green focus:outline-none disabled:opacity-60"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand-green px-7 py-4 text-base font-bold text-brand-gold shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)] disabled:opacity-60"
+                    >
+                      {busy ? "Bezig…" : "Aanmelden"}
+                      {!busy ? (
+                        <ArrowRight className="h-4 w-4" />
+                      ) : null}
+                    </button>
+                  </div>
+                  {error ? (
+                    <p className="text-sm font-semibold text-red-700">{error}</p>
+                  ) : null}
+                  <p className="text-xs font-semibold text-brand-ink/55">
+                    Door je aan te melden ontvang je e-mails van De Blije Knip. Zie ons{" "}
+                    <Link
+                      to="/privacy"
+                      className="text-brand-green underline-offset-2 hover:underline"
+                    >
+                      privacybeleid
+                    </Link>
+                    .
+                  </p>
+                </form>
+              )}
             </div>
 
             <div className="relative">

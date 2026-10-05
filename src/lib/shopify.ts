@@ -520,3 +520,39 @@ export async function fetchWrapVariants(
   return list;
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export async function subscribeToNewsletter(
+  email: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const trimmed = email.trim();
+  if (!EMAIL_RE.test(trimmed)) {
+    return { ok: false, error: "Vul een geldig e-mailadres in." };
+  }
+
+  const domain = STORE_DOMAIN?.replace(/^https?:\/\//, "").replace(/\/$/, "").trim();
+  if (!domain) {
+    return { ok: false, error: "Aanmelden is even niet mogelijk." };
+  }
+
+  const body = new URLSearchParams({
+    form_type: "customer",
+    utf8: "✓",
+    "contact[email]": trimmed,
+    "contact[tags]": "newsletter",
+    "contact[accepts_marketing]": "true",
+  });
+
+  try {
+    await fetch(`https://${domain}/contact`, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Aanmelden is even niet mogelijk. Probeer het later opnieuw." };
+  }
+}
+

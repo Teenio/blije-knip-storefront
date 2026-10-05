@@ -27,6 +27,7 @@ function PrivacyPage() {
         <p>Afhankelijk van hoe je de webshop gebruikt, kunnen we verwerken:</p>
         <ul className="list-disc space-y-1 pl-5">
           <li>Gegevens voor bestellingen (naam, adres, e-mail, telefoon)</li>
+          <li>Je e-mailadres als je je inschrijft voor de nieuwsbrief</li>
           <li>Contactgegevens als je ons een vraag stelt</li>
           <li>Technische gegevens die nodig zijn om de website te laten werken (zoals cookies of vergelijkbare technieken)</li>
         </ul>
@@ -35,6 +36,7 @@ function PrivacyPage() {
       <PolicySection title="Waarom verwerken we gegevens?">
         <ul className="list-disc space-y-1 pl-5">
           <li>Om bestellingen te verwerken en te leveren of klaar te zetten voor ophalen</li>
+          <li>Om je de nieuwsbrief te sturen met acties, nieuw speelgoed en extra’s, als je je daarvoor inschrijft</li>
           <li>Voor klantenservice</li>
           <li>Om te voldoen aan wettelijke verplichtingen (bijvoorbeeld administratie)</li>
         </ul>
