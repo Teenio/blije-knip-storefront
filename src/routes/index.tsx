@@ -1,28 +1,29 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useRef } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   Sparkles,
-  Gamepad2,
-  Gift,
-  MapPin,
   ArrowRight,
   Star,
   ChevronLeft,
   ChevronRight,
   Baby,
   Puzzle,
-  Palette,
-  Car,
-  Crown,
-  Dices,
   Blocks,
-  Flame,
   PartyPopper,
   Tag,
+  Dices,
+  Palette,
+  BadgeCheck,
+  Mail,
 } from "lucide-react";
 import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
-import { PRODUCTS } from "@/data/catalog";
+import { useShopifyShowcase } from "@/hooks/use-shopify-products";
+import { AGE_OPTIONS, formatPrice, type Product } from "@/data/catalog";
+import { GOOGLE_REVIEWS } from "@/data/google-reviews";
+import { AverageStars } from "@/components/product-reviews";
+import { useAutoScroll } from "@/hooks/use-auto-scroll";
+import { subscribeToNewsletter } from "@/lib/shopify";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -36,10 +37,12 @@ function Index() {
       <main>
         <HeroBanner />
         <Categories id="assortiment" />
+        <AgeFilters id="leeftijden" />
+        <RecommendedForYou />
         <PromoTiles id="acties" />
         <ProductCarousel id="nieuw" />
-        <AgeFilters id="leeftijden" />
-        <Surprise />
+        <GoogleReviewsCarousel />
+        <NewsletterSignup />
       </main>
       <Footer />
     </div>
@@ -47,7 +50,32 @@ function Index() {
 }
 
 /* ---------- Hero banner (webshop style) ---------- */
+const HERO_SLIDE_MS = 5000;
+
 function HeroBanner() {
+  const { products } = useShopifyShowcase("home", 6);
+  const slides = products;
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const count = slides.length;
+  const current = count > 0 ? slides[Math.min(index, count - 1)]! : null;
+  const isLive = products.length > 0;
+
+  useEffect(() => {
+    setIndex(0);
+  }, [products.length]);
+
+  useEffect(() => {
+    if (count <= 1 || paused) return;
+    const id = window.setInterval(() => {
+      setIndex((i) => (i + 1) % count);
+    }, HERO_SLIDE_MS);
+    return () => window.clearInterval(id);
+  }, [count, paused]);
+
+  const prev = () => setIndex((i) => (i - 1 + count) % count);
+  const next = () => setIndex((i) => (i + 1) % count);
+
   return (
     <section className="px-4 pt-6 sm:px-6 lg:px-8">
       <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] border-4 border-brand-gold bg-brand-green p-6 sm:p-10 lg:p-14">
@@ -75,16 +103,16 @@ function HeroBanner() {
               Ontdek de leukste verrassingen bij De Blije Knip!
             </h1>
             <p className="mt-5 text-lg font-semibold text-brand-cream/90 sm:text-xl">
-              Speelgoed, trends & Vinted verrassingspakketten — vers uit Krommenie.
+              Speelgoed en trends — vers uit Krommenie.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-4 md:justify-start">
-              <a
-                href="#verrassingspakketten"
+              <Link
+                to="/assortiment"
                 className="group inline-flex items-center gap-2 rounded-full bg-brand-gold px-7 py-4 text-base font-bold text-brand-gold-foreground shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)]"
               >
-                Bekijk verrassingspakketten
+                Bekijk assortiment
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </a>
+              </Link>
               <Link
                 to="/assortiment"
                 search={{ sort: "nieuw" }}
@@ -95,27 +123,65 @@ function HeroBanner() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-sm md:max-w-none">
+          <div
+            className="relative mx-auto w-full max-w-sm md:max-w-none"
+            onMouseEnter={() => setPaused(true)}
+            onMouseLeave={() => setPaused(false)}
+          >
             <div className="relative rotate-2 overflow-hidden rounded-[2rem] border-4 border-brand-gold bg-brand-cream p-3 shadow-2xl transition-transform hover:rotate-0">
-              <span className="absolute left-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-green px-3 py-1 text-xs font-bold text-brand-gold shadow-md">
-                <PartyPopper className="h-3.5 w-3.5" /> Nieuw binnen
-              </span>
-              <img
-                src="/images/hero-dumpling.png"
-                alt="Schattige dumpling sleutelhangers"
-                className="aspect-square w-full rounded-[1.5rem] bg-white object-contain"
-              />
-              <div className="flex items-end justify-between gap-3 px-3 pb-2 pt-4">
-                <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-brand-ink/60">
-                    Dumpling sleutelhanger
-                  </p>
-                  <p className="font-display text-3xl font-black text-brand-green">€3,99</p>
+              {current ? (
+                <>
+                  <span className="absolute left-5 top-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-brand-green px-3 py-1 text-xs font-bold text-brand-gold shadow-md">
+                    <PartyPopper className="h-3.5 w-3.5" /> Nieuw binnen
+                  </span>
+
+                  {count > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label="Vorige"
+                        onClick={prev}
+                        className="absolute left-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Volgende"
+                        onClick={next}
+                        className="absolute right-3 top-1/2 z-10 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full border-2 border-brand-green/20 bg-brand-cream/95 text-brand-green shadow-md transition-colors hover:border-brand-gold"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+
+                  <HeroProductSlide product={current} isLive={isLive} slideKey={current.id} />
+
+                  {count > 1 && (
+                    <div className="mt-2 flex justify-center gap-1.5 pb-1">
+                      {slides.map((p, i) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          aria-label={`Slide ${i + 1}`}
+                          aria-current={i === index}
+                          onClick={() => setIndex(i)}
+                          className={`h-2 rounded-full transition-all ${
+                            i === index
+                              ? "w-5 bg-brand-green"
+                              : "w-2 bg-brand-green/25 hover:bg-brand-green/50"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="grid aspect-square w-full place-items-center rounded-[1.5rem] bg-white">
+                  <p className="text-sm font-bold text-brand-ink/45">Laden…</p>
                 </div>
-                <div className="rounded-full bg-brand-gold px-3 py-1.5 text-xs font-bold text-brand-gold-foreground">
-                  Nieuw!
-                </div>
-              </div>
+              )}
             </div>
             <div
               aria-hidden
@@ -128,26 +194,81 @@ function HeroBanner() {
   );
 }
 
+function HeroProductSlide({
+  product,
+  isLive,
+  slideKey,
+}: {
+  product: Product;
+  isLive: boolean;
+  slideKey: string;
+}) {
+  const badge = product.tag || "Nieuw!";
+  const body = (
+    <>
+      <img
+        key={slideKey}
+        src={product.image}
+        alt={product.name}
+        className="aspect-square w-full rounded-[1.5rem] bg-white object-contain transition-opacity duration-500"
+      />
+      <div className="flex items-end justify-between gap-3 px-3 pb-2 pt-4">
+        <div className="min-w-0">
+          <p className="truncate text-xs font-bold uppercase tracking-wider text-brand-ink/60">
+            {product.name}
+          </p>
+          <p className="font-display text-3xl font-black text-brand-green">
+            {formatPrice(product.price)}
+          </p>
+        </div>
+        <div className="shrink-0 rounded-full bg-brand-gold px-3 py-1.5 text-xs font-bold text-brand-gold-foreground">
+          {badge}
+        </div>
+      </div>
+    </>
+  );
+
+  if (!isLive) return <div className="animate-in fade-in duration-500">{body}</div>;
+
+  return (
+    <Link
+      to="/product/$id"
+      params={{ id: product.id }}
+      className="block transition-opacity duration-500"
+    >
+      {body}
+    </Link>
+  );
+}
+
 /* ---------- Reusable Carousel ---------- */
 function Carousel({
   title,
   eyebrow,
   children,
   id,
+  autoScroll = false,
 }: {
   title: string;
   eyebrow?: string;
   children: React.ReactNode;
   id?: string;
+  autoScroll?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const { pause, resume, resumeSoon } = useAutoScroll(ref, autoScroll);
   const scroll = (dir: 1 | -1) => {
     const el = ref.current;
     if (!el) return;
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
   };
   return (
-    <section id={id} className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <section
+      id={id}
+      className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
+      onMouseEnter={pause}
+      onMouseLeave={resume}
+    >
       <div className="mx-auto max-w-7xl">
         <div className="mb-6 flex items-end justify-between gap-4">
           <div className="min-w-0">
@@ -179,6 +300,8 @@ function Carousel({
         </div>
         <div
           ref={ref}
+          onPointerDown={pause}
+          onPointerUp={resumeSoon}
           className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5"
         >
           {children}
@@ -189,52 +312,48 @@ function Carousel({
 }
 
 /* ---------- Category carousel ---------- */
-const CATEGORIES = [
+type CategoryTile = {
+  icon: typeof Tag;
+  title: string;
+  tint: string;
+  desc: string;
+  image?: string;
+  param?: string;
+  sort?: "nieuw";
+};
+
+const CATEGORIES: CategoryTile[] = [
   { icon: Tag, title: "Actie!", tint: "sky", desc: "Elke week nieuwe deals" },
   { icon: Sparkles, title: "Nieuw", tint: "gold", desc: "Vers binnen", sort: "nieuw" as const },
   {
-    icon: Crown,
-    title: "Voor de fans",
+    icon: Dices,
+    title: "Bordspellen",
+    tint: "gold",
+    desc: "Spelplezier voor thuis",
+    param: "Bordspellen",
+  },
+  {
+    icon: PartyPopper,
+    title: "Poppen",
+    tint: "sky",
+    desc: "Poppen & speelgoedvrienden",
+    param: "Poppen",
+  },
+  {
+    icon: Palette,
+    title: "Knutsel",
     tint: "green",
-    desc: "Merch & collectibles",
-    param: "Funko Pop",
+    desc: "Creatief aan de slag",
+    param: "Knutsel",
   },
   {
     icon: Blocks,
-    title: "LEGO®",
+    title: "Houten speelgoed",
     tint: "gold",
-    desc: "Bouwen & verzamelen",
-    image: "/images/categories/lego.png",
-    param: "LEGO®",
-  },
-  {
-    icon: Gamepad2,
-    title: "Pokémon",
-    tint: "green",
-    desc: "Boosters & TCG",
-    image: "/images/categories/pokemon.png",
-    param: "Pokémon",
-  },
-  {
-    icon: Crown,
-    title: "Max Verstappen",
-    tint: "green",
-    desc: "Funko Pop & fanshop",
-    image: "/images/categories/max-verstappen.png",
-    param: "Funko Pop",
-  },
-  {
-    icon: Sparkles,
-    title: "Labubu",
-    tint: "gold",
-    desc: "Pop Mart & blind box",
-    image: "/images/categories/labubu.png",
-    param: "Labubu",
+    desc: "Duurzaam & klassiek",
+    param: "Houten speelgoed",
   },
   { icon: Puzzle, title: "Puzzels", tint: "sky", desc: "Voor jong & oud" },
-  { icon: Car, title: "Voertuigen", tint: "gold", desc: "Auto's & meer" },
-  { icon: Palette, title: "Creatief", tint: "green", desc: "Knutselen & tekenen" },
-  { icon: Dices, title: "Spellen", tint: "sky", desc: "Familiefavorieten" },
   { icon: Baby, title: "Baby & Peuter", tint: "gold", desc: "0 – 3 jaar", param: "Poppen" },
 ];
 
@@ -286,14 +405,14 @@ const PROMOS = [
   {
     eyebrow: "Als eerste",
     title: "Trend Alert",
-    desc: "De nieuwste rages & squishies",
-    Icon: Flame,
+    desc: "Nieuwe trading items & hot drops",
+    image: "/images/promo/trend-alert.png",
   },
   {
     eyebrow: "Seizoen",
     title: "Feestdagen",
     desc: "Cadeaus & decoratie",
-    image: "/images/promo/kerst.png",
+    image: "/images/promo/feestdagen.png",
   },
 ];
 
@@ -301,62 +420,33 @@ function PromoTiles({ id }: { id?: string }) {
   return (
     <section id={id} className="px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto grid max-w-7xl gap-4 md:grid-cols-3">
-        {PROMOS.map(({ eyebrow, title, desc, Icon, image }) => (
+        {PROMOS.map(({ eyebrow, title, desc, image }) => (
           <Link
             key={title}
             to="/assortiment"
-            className={`group relative flex min-h-[16rem] flex-col justify-end overflow-hidden rounded-[2rem] border-4 border-brand-gold p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:p-8 ${
-              image ? "text-brand-cream" : "bg-brand-gold-soft text-brand-ink"
-            }`}
+            className="group relative flex min-h-[16rem] flex-col justify-end overflow-hidden rounded-[2rem] border-4 border-brand-gold p-6 text-brand-cream transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl sm:p-8"
           >
-            {image ? (
-              <>
-                <img
-                  src={image}
-                  alt={title}
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                  aria-hidden
-                  className="absolute inset-0 bg-gradient-to-t from-brand-green-deep/90 via-brand-green-deep/40 to-transparent"
-                />
-              </>
-            ) : (
-              <div
-                aria-hidden
-                className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-brand-cream/60 transition-transform duration-500 group-hover:scale-110"
-              />
-            )}
+            <img
+              src={image}
+              alt={title}
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            />
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-brand-green-deep/85 via-brand-green-deep/35 to-transparent"
+            />
             <div className="relative">
-              <span className="inline-block rounded-full bg-brand-green px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-gold">
+              <span className="inline-block rounded-full bg-brand-green/70 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-gold backdrop-blur-sm">
                 {eyebrow}
               </span>
-              <h3
-                className={`mt-3 font-display text-2xl font-black leading-tight sm:text-3xl ${
-                  image ? "text-brand-cream" : "text-brand-ink"
-                }`}
-              >
-                {title}
-              </h3>
-              <p
-                className={`mt-2 text-sm font-semibold ${
-                  image ? "text-brand-cream/85" : "text-brand-ink/70"
-                }`}
-              >
-                {desc}
-              </p>
-              <div className="mt-6 inline-flex items-center gap-2 rounded-full bg-brand-green px-4 py-2 text-sm font-bold text-brand-gold shadow-[0_4px_0_-1px_var(--brand-green-deep)] transition-all group-hover:-translate-y-0.5">
-                Shop nu
-                <ArrowRight className="h-4 w-4" />
+              <div className="mt-3 rounded-2xl bg-brand-green/55 px-3 py-2 backdrop-blur-sm">
+                <h3 className="font-display text-2xl font-black leading-tight text-brand-gold sm:text-3xl">
+                  {title}
+                </h3>
+                <p className="mt-1.5 text-sm font-semibold text-brand-gold/90">{desc}</p>
               </div>
             </div>
-            {!image && Icon && (
-              <Icon
-                aria-hidden
-                className="absolute bottom-4 right-6 h-20 w-20 text-brand-green/20 transition-transform duration-500 group-hover:rotate-6"
-              />
-            )}
           </Link>
         ))}
       </div>
@@ -364,11 +454,75 @@ function PromoTiles({ id }: { id?: string }) {
   );
 }
 
+/* ---------- Recommended for you ---------- */
+function shuffleArray<T>(items: T[]): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = copy[i]!;
+    copy[i] = copy[j]!;
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
+function RecommendedForYou() {
+  const { products, isLoading, isError } = useShopifyShowcase("assortiment");
+  const productKey = products.map((p) => p.id).join("|");
+  const picks = useMemo(
+    () => shuffleArray(products).slice(0, 8),
+    // Shuffle once per product set (ids), not every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- products array is new each render
+    [productKey],
+  );
+
+  if (isLoading) {
+    return (
+      <section className="px-4 py-6 sm:px-6 lg:px-8">
+        <p className="mx-auto max-w-7xl text-sm font-semibold text-brand-ink/45">
+          Producten laden…
+        </p>
+      </section>
+    );
+  }
+
+  if (isError || picks.length === 0) {
+    return null;
+  }
+
+  return (
+    <Carousel eyebrow="Voor jou" title="Aanbevolen voor jou">
+      {picks.map((product) => (
+        <div key={product.id} className="w-56 shrink-0 snap-start sm:w-64">
+          <ProductCard product={product} />
+        </div>
+      ))}
+    </Carousel>
+  );
+}
+
 /* ---------- Recommended product carousel ---------- */
 function ProductCarousel({ id }: { id?: string }) {
+  const { products, isLoading, isError } = useShopifyShowcase("home", 8);
+
+  // Hide entirely until there is at least one live showcase:home product.
+  if (isLoading) {
+    return (
+      <section id={id} className="px-4 py-6 sm:px-6 lg:px-8">
+        <p className="mx-auto max-w-7xl text-sm font-semibold text-brand-ink/45">
+          Producten laden…
+        </p>
+      </section>
+    );
+  }
+
+  if (isError || products.length === 0) {
+    return null;
+  }
+
   return (
     <Carousel id={id} eyebrow="Aanbevolen voor jou" title="Nieuw & populair in de winkel">
-      {PRODUCTS.slice(0, 8).map((product) => (
+      {products.map((product) => (
         <div key={product.id} className="w-56 shrink-0 snap-start sm:w-64">
           <ProductCard product={product} />
         </div>
@@ -378,19 +532,6 @@ function ProductCarousel({ id }: { id?: string }) {
 }
 
 /* ---------- Age filters carousel ---------- */
-const AGES = [
-  "0 – 12 maanden",
-  "12 – 18 maanden",
-  "1,5 – 3 jaar",
-  "3 – 4 jaar",
-  "4 – 6 jaar",
-  "6 – 8 jaar",
-  "8 – 10 jaar",
-  "10 – 12 jaar",
-  "12+ jaar",
-  "Volwassenen",
-];
-
 function AgeFilters({ id }: { id?: string }) {
   return (
     <section id={id} className="px-4 py-10 sm:px-6 lg:px-8">
@@ -406,16 +547,17 @@ function AgeFilters({ id }: { id?: string }) {
           </div>
         </div>
         <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {AGES.map((age) => (
-            <a
+          {AGE_OPTIONS.map((age) => (
+            <Link
               key={age}
-              href="#"
+              to="/assortiment"
+              search={{ leeftijd: [age] }}
               className="group flex shrink-0 snap-start items-center gap-2 rounded-2xl border-2 border-brand-green/15 bg-brand-gold-soft/60 px-6 py-4 text-sm font-black text-brand-green transition-all hover:-translate-y-0.5 hover:border-brand-gold hover:bg-brand-gold"
             >
               <Star className="h-4 w-4 text-brand-gold-foreground/70 group-hover:text-brand-gold-foreground" />
               {age}
               <Star className="h-4 w-4 text-brand-gold-foreground/70 group-hover:text-brand-gold-foreground" />
-            </a>
+            </Link>
           ))}
         </div>
       </div>
@@ -423,10 +565,30 @@ function AgeFilters({ id }: { id?: string }) {
   );
 }
 
-/* ---------- Surprise (kept) ---------- */
-function Surprise() {
+/* ---------- Nieuwsbrief ---------- */
+function NewsletterSignup() {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    const result = await subscribeToNewsletter(email);
+    setBusy(false);
+    if (result.ok) {
+      setSuccess(true);
+      setEmail("");
+    } else {
+      setError(result.error ?? "Aanmelden is even niet mogelijk.");
+    }
+  };
+
   return (
-    <section id="verrassingspakketten" className="px-4 pb-24 sm:px-6 lg:px-8">
+    <section id="nieuwsbrief" className="px-4 pb-24 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-6xl">
         <div className="relative overflow-hidden rounded-[2.5rem] border-4 border-brand-gold bg-brand-green-soft p-8 sm:p-12 lg:p-16">
           <div
@@ -441,53 +603,73 @@ function Surprise() {
           <div className="relative grid items-center gap-10 lg:grid-cols-[1.3fr_1fr]">
             <div>
               <span className="inline-flex items-center gap-2 rounded-full bg-brand-gold px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-gold-foreground">
-                <Gift className="h-3.5 w-3.5" /> Bestseller
+                <Mail className="h-3.5 w-3.5" /> Nieuwsbrief
               </span>
               <h2 className="mt-5 font-display text-3xl font-black leading-tight text-brand-green sm:text-4xl lg:text-5xl">
-                Onze Bekende Mysterypakketten!
+                Korting en nieuws in je inbox
               </h2>
               <p className="mt-5 max-w-xl text-base font-semibold leading-relaxed text-brand-ink/80 sm:text-lg">
-                Scoor jouw ongeopende Vinted- of bol.com-retourpakket. Een geweldige ervaring voor
-                jezelf of als uniek cadeau!{" "}
-                <span className="text-brand-green">Slechts €2,79 per 100 gram.</span>
-              </p>
-              <p className="mt-4 flex items-center gap-2 text-sm font-bold text-brand-ink/70">
-                <MapPin className="h-4 w-4 shrink-0 text-brand-green" />
-                Kom snuffelen tussen de pakketten — Heiligeweg 95B, Krommenie.
+                Schrijf je in met je e-mail en blijf als eerste op de hoogte van acties, nieuw
+                speelgoed en extra’s.
               </p>
 
-              <div className="mt-8 flex flex-wrap items-center gap-4">
-                <a
-                  href="#contact"
-                  className="group inline-flex items-center gap-2 rounded-full bg-brand-green px-7 py-4 text-base font-bold text-brand-gold shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)]"
-                >
-                  Kom langs in de winkel
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </a>
-              </div>
-
-              <p className="mt-6 text-xs font-semibold italic text-brand-ink/60">
-                Let op: Geen retouren op mysterypakketten.
-              </p>
+              {success ? (
+                <p className="mt-8 text-base font-bold text-brand-green">
+                  Gelukt! Je bent aangemeld.
+                </p>
+              ) : (
+                <form onSubmit={(e) => void onSubmit(e)} className="mt-8 space-y-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+                    <label className="sr-only" htmlFor="newsletter-email">
+                      E-mailadres
+                    </label>
+                    <input
+                      id="newsletter-email"
+                      type="email"
+                      required
+                      autoComplete="email"
+                      placeholder="jouw@email.nl"
+                      value={email}
+                      disabled={busy}
+                      onChange={(ev) => setEmail(ev.target.value)}
+                      className="h-14 min-w-0 flex-1 rounded-full border-2 border-brand-green/20 bg-white px-5 text-sm font-semibold text-brand-ink placeholder:text-brand-ink/40 focus:border-brand-green focus:outline-none disabled:opacity-60"
+                    />
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-brand-green px-7 py-4 text-base font-bold text-brand-gold shadow-[0_8px_0_-2px_var(--brand-green-deep)] transition-all hover:-translate-y-0.5 hover:shadow-[0_12px_0_-2px_var(--brand-green-deep)] active:translate-y-0 active:shadow-[0_2px_0_-1px_var(--brand-green-deep)] disabled:opacity-60"
+                    >
+                      {busy ? "Bezig…" : "Aanmelden"}
+                      {!busy ? (
+                        <ArrowRight className="h-4 w-4" />
+                      ) : null}
+                    </button>
+                  </div>
+                  {error ? (
+                    <p className="text-sm font-semibold text-red-700">{error}</p>
+                  ) : null}
+                  <p className="text-xs font-semibold text-brand-ink/55">
+                    Door je aan te melden ontvang je e-mails van De Blije Knip. Zie ons{" "}
+                    <Link
+                      to="/privacy"
+                      className="text-brand-green underline-offset-2 hover:underline"
+                    >
+                      privacybeleid
+                    </Link>
+                    .
+                  </p>
+                </form>
+              )}
             </div>
 
             <div className="relative">
-              <div className="overflow-hidden rounded-3xl border-4 border-brand-green bg-brand-cream shadow-xl transition-transform hover:-rotate-1">
+              <div className="overflow-hidden rounded-3xl border-4 border-brand-green bg-brand-cream shadow-xl">
                 <img
-                  src="/images/mystery-pakketten.png"
-                  alt="Mysterypakketten campagne bij De Blije Knip — Heiligeweg 95B Krommenie"
+                  src="/images/winkel-heiligeweg.webp"
+                  alt="De Blije Knip aan de Heiligeweg 95B in Krommenie"
                   className="aspect-square w-full object-cover"
                 />
-                <div className="flex items-center justify-between gap-3 px-5 py-4">
-                  <p className="text-sm font-bold text-brand-ink/70">Vanaf</p>
-                  <p className="font-display text-3xl font-black text-brand-green">
-                    €2,79 <span className="text-sm font-bold text-brand-ink/60">/ 100g</span>
-                  </p>
-                </div>
               </div>
-              <span className="absolute -left-3 -top-3 rotate-[-6deg] rounded-full bg-brand-gold px-4 py-1.5 text-xs font-black uppercase tracking-wider text-brand-gold-foreground shadow-lg">
-                Mysterypakketten!
-              </span>
             </div>
           </div>
         </div>
@@ -496,3 +678,25 @@ function Surprise() {
   );
 }
 
+function GoogleReviewsCarousel() {
+  return (
+    <Carousel id="google-reviews" eyebrow="Google-reviews" title="Wat klanten zeggen" autoScroll>
+      {GOOGLE_REVIEWS.map((r) => (
+        <article
+          key={r.name}
+          className="flex w-72 shrink-0 snap-start flex-col rounded-3xl border-2 border-brand-green/10 bg-white p-5 shadow-sm transition-transform duration-300 hover:-translate-y-1 sm:w-80"
+        >
+          <AverageStars average={r.rating} size="md" />
+          <p className="mt-4 flex-1 text-sm font-semibold leading-relaxed text-brand-ink/80">
+            {r.text}
+          </p>
+          <p className="mt-4 text-sm font-bold text-brand-green">{r.name}</p>
+          <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-brand-ink/45">
+            <BadgeCheck className="h-3.5 w-3.5 text-brand-green" aria-label="Google-review" />
+            Google · {r.when}
+          </p>
+        </article>
+      ))}
+    </Carousel>
+  );
+}

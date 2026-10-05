@@ -1,24 +1,38 @@
+import type { ShopifyProductNode } from "@/lib/shopify";
+import { numericIdFromGid } from "@/lib/shopify";
+
 export type Product = {
   id: string;
   name: string;
   price: number;
   oldPrice?: number;
   image: string;
+  images?: string[];
   category: string;
   age: string;
+  /** First badge (convenience); prefer `tags` for multi-badge UI */
   tag?: string;
+  /** All Shopify `badge:…` labels */
+  tags?: string[];
+  /** Shopify Admin / Buy Button product id (numeric string) */
+  shopifyProductId?: string;
+  /** First available variant GID for Storefront Cart */
+  variantId?: string;
+  description?: string;
+  showAssortiment?: boolean;
+  showHome?: boolean;
 };
 
+export type ShowcaseKey = "home" | "assortiment";
+
 export const CATEGORY_OPTIONS = [
-  "LEGO®",
-  "Pokémon",
-  "Funko Pop",
-  "Labubu",
+  "Bordspellen",
+  "Poppen",
+  "Knutsel",
+  "Houten speelgoed",
   "Knuffels",
   "Squishy",
-  "Poppen",
   "Sleutelhangers",
-  "Verrassingspakketten",
 ] as const;
 
 export const AGE_OPTIONS = [
@@ -30,167 +44,133 @@ export const AGE_OPTIONS = [
   "Volwassenen",
 ] as const;
 
-export const PRODUCTS: Product[] = [
-  {
-    id: "dumpling-sleutelhanger",
-    name: "Dumpling Sleutelhanger",
-    price: 3.99,
-    image: "/images/hero-dumpling.png",
-    category: "Sleutelhangers",
-    age: "6 – 8 jaar",
-    tag: "Nieuw",
-  },
-  {
-    id: "knuffel-sleutelhanger",
-    name: "Knuffel Sleutelhanger",
-    price: 6.99,
-    image: "/images/products/knuffel-sleutelhanger.png",
-    category: "Sleutelhangers",
-    age: "3 – 5 jaar",
-    tag: "Trend",
-  },
-  {
-    id: "lego-technic-nasa",
-    name: "LEGO® Technic NASA Raket",
-    price: 59.99,
-    image: "/images/products/lego-technic-nasa.png",
-    category: "LEGO®",
-    age: "9 – 12 jaar",
-    tag: "Populair",
-  },
-  {
-    id: "lego-classic-stenenmix",
-    name: "LEGO® Classic Stenenmix",
-    price: 29.99,
-    oldPrice: 34.99,
-    image: "/images/categories/lego.png",
-    category: "LEGO®",
-    age: "6 – 8 jaar",
-    tag: "Actie",
-  },
-  {
-    id: "lego-duplo-set",
-    name: "LEGO® DUPLO Startset",
-    price: 24.99,
-    image: "/images/categories/lego.png",
-    category: "LEGO®",
-    age: "0 – 2 jaar",
-  },
-  {
-    id: "pokemon-booster",
-    name: "Pokémon TCG Booster",
-    price: 4.99,
-    image: "/images/categories/pokemon.png",
-    category: "Pokémon",
-    age: "6 – 8 jaar",
-    tag: "Populair",
-  },
-  {
-    id: "pokemon-jubileum-box",
-    name: "Pokémon 30 Jubileum Box",
-    price: 39.99,
-    image: "/images/categories/pokemon.png",
-    category: "Pokémon",
-    age: "9 – 12 jaar",
-    tag: "Nieuw",
-  },
-  {
-    id: "funko-max-verstappen",
-    name: "Funko Pop Max Verstappen",
-    price: 16.99,
-    image: "/images/categories/max-verstappen.png",
-    category: "Funko Pop",
-    age: "12+ jaar",
-    tag: "Fanshop",
-  },
-  {
-    id: "funko-mystery",
-    name: "Funko Pop Mystery Figure",
-    price: 12.99,
-    image: "/images/categories/max-verstappen.png",
-    category: "Funko Pop",
-    age: "12+ jaar",
-  },
-  {
-    id: "labubu-blindbox",
-    name: "Labubu Blind Box",
-    price: 14.99,
-    image: "/images/categories/labubu.png",
-    category: "Labubu",
-    age: "12+ jaar",
-    tag: "Trend",
-  },
-  {
-    id: "labubu-beach",
-    name: "Labubu Beach Edition",
-    price: 19.99,
-    image: "/images/categories/labubu.png",
-    category: "Labubu",
-    age: "12+ jaar",
-  },
-  {
-    id: "baby-beau-pop",
-    name: "Baby Beau Pop",
-    price: 14.99,
-    image: "/images/products/baby-beau-pop.png",
-    category: "Poppen",
-    age: "0 – 2 jaar",
-    tag: "Nieuw",
-  },
-  {
-    id: "pizza-squishy",
-    name: "Pizza Squishy",
-    price: 2.99,
-    image: "/images/products/pizza-squishy.png",
-    category: "Squishy",
-    age: "3 – 5 jaar",
-    tag: "Actie",
-  },
-  {
-    id: "squishy-mega-pack",
-    name: "Squishy Mega Pack",
-    price: 9.99,
-    image: "/images/products/pizza-squishy.png",
-    category: "Squishy",
-    age: "6 – 8 jaar",
-  },
-  {
-    id: "valentijn-knuffel",
-    name: "Valentijn Knuffel",
-    price: 9.99,
-    image: "/images/products/valentijn-knuffel.png",
-    category: "Knuffels",
-    age: "3 – 5 jaar",
-    tag: "Cadeau",
-  },
-  {
-    id: "knuffel-hond",
-    name: "Knuffel Hond XL",
-    price: 12.99,
-    image: "/images/products/valentijn-knuffel.png",
-    category: "Knuffels",
-    age: "0 – 2 jaar",
-  },
-  {
-    id: "verrassingspakket-100g",
-    name: "Verrassingspakket 100g",
-    price: 2.79,
-    image: "/images/mystery-pakketten.png",
-    category: "Verrassingspakketten",
-    age: "Volwassenen",
-    tag: "Bestseller",
-  },
-  {
-    id: "verrassingspakket-xl",
-    name: "Mystery Pakket XL",
-    price: 24.99,
-    image: "/images/mystery-pakketten.png",
-    category: "Verrassingspakketten",
-    age: "Volwassenen",
-  },
-];
+const PLACEHOLDER_IMAGE = "";
+
+export type ParsedShopifyTags = {
+  showAssortiment: boolean;
+  showHome: boolean;
+  category: string;
+  age: string;
+  tag?: string;
+  tags: string[];
+};
+
+function tagValues(tags: string[], prefix: string): string[] {
+  const lower = prefix.toLowerCase();
+  const out: string[] = [];
+  for (const t of tags) {
+    if (!t.toLowerCase().startsWith(lower)) continue;
+    const colon = t.indexOf(":");
+    if (colon < 0) continue;
+    const value = t.slice(colon + 1).trim();
+    if (value) out.push(value);
+  }
+  return out;
+}
+
+function tagValue(tags: string[], prefix: string): string | undefined {
+  return tagValues(tags, prefix)[0];
+}
+
+export function parseShopifyTags(tags: string[]): ParsedShopifyTags {
+  const normalized = tags.map((t) => t.trim());
+  const lower = normalized.map((t) => t.toLowerCase());
+  const badges = tagValues(normalized, "badge:");
+
+  return {
+    showAssortiment: lower.includes("showcase:assortiment"),
+    showHome: lower.includes("showcase:home"),
+    category: tagValue(normalized, "categorie:") || "Overig",
+    age: tagValue(normalized, "leeftijd:") || "Volwassenen",
+    tags: badges,
+    tag: badges[0],
+  };
+}
+
+function parseAmount(amount: string | undefined): number {
+  const n = Number(amount);
+  return Number.isFinite(n) ? n : 0;
+}
+
+export function mapShopifyProduct(node: ShopifyProductNode): Product {
+  const parsed = parseShopifyTags(node.tags ?? []);
+  const variants = node.variants?.nodes ?? [];
+  const variant = variants.find((v) => v.availableForSale) ?? variants[0];
+  const price = parseAmount(variant?.price?.amount ?? node.priceRange.minVariantPrice.amount);
+  const compareAt = parseAmount(
+    variant?.compareAtPrice?.amount ?? node.compareAtPriceRange?.minVariantPrice?.amount,
+  );
+
+  const fromGallery = (node.images?.nodes ?? []).map((img) => img.url).filter(Boolean);
+  const featured = node.featuredImage?.url;
+  const images = Array.from(
+    new Set([...(featured ? [featured] : []), ...fromGallery].filter(Boolean)),
+  );
+
+  return {
+    id: node.handle,
+    name: node.title,
+    price,
+    oldPrice: compareAt > price ? compareAt : undefined,
+    image: images[0] || PLACEHOLDER_IMAGE,
+    images,
+    category: parsed.category,
+    age: parsed.age,
+    tag: parsed.tag,
+    tags: parsed.tags.length ? parsed.tags : undefined,
+    shopifyProductId: numericIdFromGid(node.id),
+    variantId: variant?.id,
+    description: node.description?.trim() || undefined,
+    showAssortiment: parsed.showAssortiment,
+    showHome: parsed.showHome,
+  };
+}
+
+export function filterByShowcase(products: Product[], showcase: ShowcaseKey): Product[] {
+  if (showcase === "home") return products.filter((p) => p.showHome);
+  return products.filter((p) => p.showAssortiment);
+}
+
+const POPULAR_BADGES = new Set(["populair", "trend", "bestseller"]);
+
+export function productBadges(product: Pick<Product, "tag" | "tags">): string[] {
+  if (product.tags?.length) return product.tags;
+  return product.tag ? [product.tag] : [];
+}
+
+/** Same category; prefer Populair/Trend badges; exclude current. Cap at limit. */
+export function getSimilarProducts(all: Product[], current: Product, limit = 8): Product[] {
+  const pool = all.filter(
+    (p) => p.id !== current.id && p.showAssortiment && p.category === current.category,
+  );
+  const hasPopular = (p: Product) =>
+    productBadges(p).some((t) => POPULAR_BADGES.has(t.toLowerCase()));
+  const ranked = [...pool].sort((a, b) => {
+    const aPop = hasPopular(a) ? 0 : 1;
+    const bPop = hasPopular(b) ? 0 : 1;
+    return aPop - bPop;
+  });
+  return ranked.slice(0, limit);
+}
 
 export const formatPrice = (n: number): string => `€${n.toFixed(2).replace(".", ",")}`;
+
+/** Shopify tag: `badge:Alleen in de winkel` */
+export function isStoreExclusiveBadge(tag?: string | null): boolean {
+  return tag?.trim().toLowerCase() === "alleen in de winkel";
+}
+
+export function isStoreExclusiveProduct(product: Pick<Product, "tag" | "tags">): boolean {
+  return productBadges(product).some((t) => isStoreExclusiveBadge(t));
+}
+
+export function productBadgeClassName(tag?: string | null, shape: "pill" | "rounded" = "pill"): string {
+  const radius = shape === "pill" ? "rounded-full" : "rounded-md";
+  if (isStoreExclusiveBadge(tag)) {
+    return `${radius} bg-brand-green px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-brand-gold`;
+  }
+  return `${radius} bg-brand-gold px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-brand-gold-foreground`;
+}
 
 export type SortKey = "relevantie" | "prijs-op" | "prijs-af" | "nieuw";
 

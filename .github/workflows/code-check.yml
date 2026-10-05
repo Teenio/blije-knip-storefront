@@ -1,6 +1,9 @@
+﻿name : Code Check
+
 on:
   push: 
-  branches: [pull-request, main]
+  pull_request:
+    
 
 jobs:
   code-check:
@@ -12,16 +15,23 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: 24
+          node-version: 22
+          cache: 'npm'
         
       - name: install dependencies
-        run: npm ci
-     
-      - name: run lintert
-        run: npx eslint
+        run: npm ci 
 
-      - name: check typescript
+      - name: lint
+        run: npm run lint
+
+      - name: Check typescript
         run: npx tsc --noEmit
 
       - name: build the project
         run: npm run build
+        env:
+          VITE_SHOPIFY_STORE_DOMAIN: ${{ secrets.VITE_SHOPIFY_STORE_DOMAIN }}
+          VITE_SHOPIFY_STOREFRONT_TOKEN: ${{ secrets.VITE_SHOPIFY_STOREFRONT_TOKEN }}
+        
+
+          

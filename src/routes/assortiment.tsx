@@ -3,15 +3,17 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, SlidersHorizontal, X, RotateCcw } from "lucide-react";
 import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
+import { CatalogStatusMessage } from "@/components/catalog-status";
 import {
   AGE_OPTIONS,
   CATEGORY_OPTIONS,
-  PRODUCTS,
   SORT_OPTIONS,
   sortProducts,
   type Product,
   type SortKey,
 } from "@/data/catalog";
+import { useShopifyShowcase } from "@/hooks/use-shopify-products";
+import { hasShopifyConfig } from "@/lib/shopify";
 
 type AssortSearch = {
   categorie?: string[];
@@ -19,6 +21,8 @@ type AssortSearch = {
   min?: number;
   max?: number;
   sort?: SortKey;
+  badge?: string;
+  q?: string;
 };
 
 const SORT_KEYS: SortKey[] = ["relevantie", "prijs-op", "prijs-af", "nieuw"];
@@ -35,6 +39,11 @@ function toNum(v: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+function toBadge(v: unknown): string | undefined {
+  if (typeof v === "string" && v.trim().length > 0) return v.trim();
+  return undefined;
+}
+
 export const Route = createFileRoute("/assortiment")({
   validateSearch: (search: Record<string, unknown>): AssortSearch => {
     const out: AssortSearch = {};
@@ -43,11 +52,15 @@ export const Route = createFileRoute("/assortiment")({
     const min = toNum(search.min);
     const max = toNum(search.max);
     const sort = search.sort as SortKey;
+    const badge = toBadge(search.badge);
+    const q = toBadge(search.q); // trim non-empty string
     if (categorie.length) out.categorie = categorie;
     if (leeftijd.length) out.leeftijd = leeftijd;
     if (min !== undefined) out.min = min;
     if (max !== undefined) out.max = max;
     if (SORT_KEYS.includes(sort) && sort !== "relevantie") out.sort = sort;
+    if (badge) out.badge = badge;
+    if (q) out.q = q;
     return out;
   },
   component: AssortimentPage,
@@ -56,10 +69,13 @@ export const Route = createFileRoute("/assortiment")({
 function AssortimentPage() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
+  const { products: catalog, isLoading, isError, error } = useShopifyShowcase("assortiment");
 
   const categorie = search.categorie ?? [];
   const leeftijd = search.leeftijd ?? [];
   const sort = search.sort ?? "relevantie";
+  const badge = search.badge;
+  const q = search.q?.trim() ?? "";
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [page, setPage] = useState(1);
@@ -72,9 +88,7 @@ function AssortimentPage() {
 
   const toggleValue = (key: "categorie" | "leeftijd", value: string) => {
     const current = (key === "categorie" ? categorie : leeftijd) as string[];
-    const next = current.includes(value)
-      ? current.filter((v) => v !== value)
-      : [...current, value];
+    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
     setSearch({ [key]: next.length ? next : undefined } as Partial<AssortSearch>);
   };
 
@@ -88,14 +102,33 @@ function AssortimentPage() {
     navigate({ search: {} });
   };
 
+  const badgeFiltered = useMemo(() => {
+    if (!badge) return catalog;
+    const needle = badge.toLowerCase();
+    return catalog.filter((p) => {
+      const labels = p.tags?.length ? p.tags : p.tag ? [p.tag] : [];
+      return labels.some((t) => t.toLowerCase() === needle);
+    });
+  }, [catalog, badge]);
+
+  const queryFiltered = useMemo(() => {
+    if (!q) return badgeFiltered;
+    const needle = q.toLowerCase();
+    return badgeFiltered.filter((p) => p.name.toLowerCase().includes(needle));
+  }, [badgeFiltered, q]);
+
   // Products passing every filter EXCEPT age (used for live age counts).
   const preAge = useMemo(
-    () => filterProducts(PRODUCTS, { categorie, min: search.min, max: search.max }),
-    [categorie, search.min, search.max],
+    () => filterProducts(queryFiltered, { categorie, min: search.min, max: search.max }),
+    [queryFiltered, categorie, search.min, search.max],
   );
 
   const filtered = useMemo(
-    () => sortProducts(preAge.filter((p) => !leeftijd.length || leeftijd.includes(p.age)), sort),
+    () =>
+      sortProducts(
+        preAge.filter((p) => !leeftijd.length || leeftijd.includes(p.age)),
+        sort,
+      ),
     [preAge, leeftijd, sort],
   );
 
@@ -105,18 +138,30 @@ function AssortimentPage() {
     return counts;
   }, [preAge]);
 
-  const activeCount = categorie.length + leeftijd.length + (search.min != null || search.max != null ? 1 : 0);
+  const activeCount =
+    categorie.length +
+    leeftijd.length +
+    (search.min != null || search.max != null ? 1 : 0) +
+    (badge ? 1 : 0) +
+    (q ? 1 : 0);
 
   // Reset to first page whenever the result set changes.
   useEffect(() => {
     setPage(1);
-  }, [filtered.length, sort]);
+  }, [filtered.length, sort, badge, q]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const heading = categorie.length === 1 ? categorie[0] : "Alle producten";
+  const heading =
+    q
+      ? `Zoekresultaten`
+      : badge?.toLowerCase() === "nieuw"
+        ? "Nieuw"
+        : categorie.length === 1
+          ? categorie[0]
+          : "Alle producten";
 
   const sidebar = (
     <FilterSidebar
@@ -169,6 +214,20 @@ function AssortimentPage() {
                 <p className="mt-1 text-sm font-semibold text-brand-ink/60">
                   {filtered.length} {filtered.length === 1 ? "artikel" : "artikelen"}
                 </p>
+                {q ? (
+                  <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-ink/70">
+                    <span className="rounded-full bg-brand-green-soft px-3 py-1 text-brand-green">
+                      Zoekopdracht: “{q}”
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSearch({ q: undefined })}
+                      className="text-xs font-bold text-brand-green underline-offset-2 hover:underline"
+                    >
+                      Wissen
+                    </button>
+                  </p>
+                ) : null}
               </div>
               <div className="flex items-center gap-3">
                 <button
@@ -189,7 +248,8 @@ function AssortimentPage() {
                     value={sort}
                     onChange={(e) =>
                       setSearch({
-                        sort: e.target.value === "relevantie" ? undefined : (e.target.value as SortKey),
+                        sort:
+                          e.target.value === "relevantie" ? undefined : (e.target.value as SortKey),
                       })
                     }
                     className="rounded-full border-2 border-brand-green bg-brand-cream px-4 py-2 text-sm font-bold text-brand-green focus:outline-none focus:ring-2 focus:ring-brand-gold"
@@ -206,7 +266,10 @@ function AssortimentPage() {
 
             {/* Category pills */}
             <div className="mt-5 flex flex-wrap gap-2">
-              <PillButton active={categorie.length === 0} onClick={() => setSearch({ categorie: undefined })}>
+              <PillButton
+                active={categorie.length === 0}
+                onClick={() => setSearch({ categorie: undefined })}
+              >
                 Alles
               </PillButton>
               {CATEGORY_OPTIONS.map((cat) => (
@@ -221,8 +284,18 @@ function AssortimentPage() {
             </div>
 
             {/* Grid */}
-            {pageItems.length > 0 ? (
-              <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+            {!hasShopifyConfig() || isLoading || isError || catalog.length === 0 ? (
+              <div className="mt-6">
+                <CatalogStatusMessage
+                  isLoading={isLoading}
+                  isError={isError}
+                  error={error instanceof Error ? error : null}
+                  empty={!isLoading && !isError && catalog.length === 0}
+                  emptyHint="Voeg in Shopify de tag showcase:assortiment toe aan producten (plus categorie:… / leeftijd:…)."
+                />
+              </div>
+            ) : pageItems.length > 0 ? (
+              <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
                 {pageItems.map((p) => (
                   <ProductCard key={p.id} product={p} />
                 ))}
@@ -447,14 +520,22 @@ function CheckRow({
         }`}
       >
         {checked && (
-          <svg viewBox="0 0 12 12" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth={2.5}>
+          <svg
+            viewBox="0 0 12 12"
+            className="h-3 w-3"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2.5}
+          >
             <path d="M2.5 6.5L5 9l4.5-5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         )}
       </span>
       <input type="checkbox" checked={checked} onChange={onChange} className="sr-only" />
       <span className="flex-1">{label}</span>
-      {count !== undefined && <span className="text-xs font-bold text-brand-ink/40">({count})</span>}
+      {count !== undefined && (
+        <span className="text-xs font-bold text-brand-ink/40">({count})</span>
+      )}
     </label>
   );
 }
