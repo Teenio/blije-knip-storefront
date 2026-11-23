@@ -35,14 +35,24 @@ export const CATEGORY_OPTIONS = [
   "Sleutelhangers",
 ] as const;
 
-export const AGE_OPTIONS = [
-  "0 – 2 jaar",
-  "3 – 5 jaar",
-  "6 – 8 jaar",
-  "9 – 12 jaar",
-  "12+ jaar",
-  "Volwassenen",
-] as const;
+export const AGE_OPTIONS = ["0+", "3+", "6+", "9+", "12+", "Volwassenen"] as const;
+
+/** Previous `leeftijd:` values still map onto the plus labels. */
+const AGE_ALIASES: Record<string, (typeof AGE_OPTIONS)[number]> = {
+  "0 – 2 jaar": "0+",
+  "3 – 5 jaar": "3+",
+  "6 – 8 jaar": "6+",
+  "9 – 12 jaar": "9+",
+  "12+ jaar": "12+",
+};
+
+function normalizeAge(raw: string | undefined): string {
+  if (!raw) return "Volwassenen";
+  const trimmed = raw.trim().replace(/\s+/g, " ");
+  if ((AGE_OPTIONS as readonly string[]).includes(trimmed)) return trimmed;
+  const dashed = trimmed.replace(/\s*-\s*/g, " – ");
+  return AGE_ALIASES[trimmed] ?? AGE_ALIASES[dashed] ?? trimmed;
+}
 
 const PLACEHOLDER_IMAGE = "";
 
@@ -81,7 +91,7 @@ export function parseShopifyTags(tags: string[]): ParsedShopifyTags {
     showAssortiment: lower.includes("showcase:assortiment"),
     showHome: lower.includes("showcase:home"),
     category: tagValue(normalized, "categorie:") || "Overig",
-    age: tagValue(normalized, "leeftijd:") || "Volwassenen",
+    age: normalizeAge(tagValue(normalized, "leeftijd:")),
     tags: badges,
     tag: badges[0],
   };
