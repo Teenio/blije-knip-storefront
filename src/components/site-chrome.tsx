@@ -9,7 +9,6 @@ import {
   Search,
   Heart,
   ShoppingBasket,
-  User,
   Truck,
   Store,
   BadgeCheck,
@@ -17,6 +16,7 @@ import {
 import { formatPrice } from "@/data/catalog";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
+import { useFavorites } from "@/lib/favorites";
 
 export const STORE_MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=Heiligeweg+95B,+1561+DG+Krommenie";
@@ -85,6 +85,7 @@ export function Header() {
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const { open: openCart, itemCount } = useCart();
+  const { open: openFavorites, count: favoriteCount } = useFavorites();
   const navigate = useNavigate();
   const { products } = useShopifyShowcase("assortiment");
   const routerSearch = useRouterState({
@@ -230,11 +231,16 @@ export function Header() {
           </div>
 
           <div className="flex items-center gap-2">
-            <IconBtn label="Favorieten">
-              <Heart className="h-5 w-5" />
-            </IconBtn>
-            <IconBtn label="Account">
-              <User className="h-5 w-5" />
+            <IconBtn
+              label="Favorieten"
+              badge={
+                favoriteCount > 0
+                  ? String(favoriteCount > 99 ? "99+" : favoriteCount)
+                  : undefined
+              }
+              onClick={openFavorites}
+            >
+              <Heart className={`h-5 w-5 ${favoriteCount > 0 ? "fill-current" : ""}`} />
             </IconBtn>
             <IconBtn
               label="Winkelmand"
@@ -246,10 +252,10 @@ export function Header() {
           </div>
         </div>
 
-        {/* Nav row */}
-        <nav className="mt-3 hidden items-center gap-1 overflow-x-auto md:flex">
+        {/* Nav row — horizontal scroll on phones */}
+        <nav className="-mx-4 mt-3 flex items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {NAV.map((n) => (
-            <NavLink key={n.label} item={n} className={navLinkClass} />
+            <NavLink key={n.label} item={n} className={`${navLinkClass} shrink-0`} />
           ))}
         </nav>
       </div>

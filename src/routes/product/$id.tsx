@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, Truck, Store, RotateCcw } from "lucide-react";
+import { ChevronRight, Heart, Truck, Store, RotateCcw } from "lucide-react";
 import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { StockBadge } from "@/components/stock-badge";
 import { AddToCartButton } from "@/components/add-to-cart-button";
@@ -11,6 +11,7 @@ import { formatPrice, getSimilarProducts, isStoreExclusiveProduct, productBadges
 import { useShopifyProductByHandle, useShopifyProducts } from "@/hooks/use-shopify-products";
 import { hasShopifyConfig } from "@/lib/shopify";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
+import { useFavorites } from "@/lib/favorites";
 
 export const Route = createFileRoute("/product/$id")({
   component: ProductPage,
@@ -30,6 +31,7 @@ function ProductPage() {
   const { id } = Route.useParams();
   const { data: product, isLoading, isError, error } = useShopifyProductByHandle(id);
   const { data: allProducts = [] } = useShopifyProducts();
+  const { isFavorite, toggleFavorite } = useFavorites();
 
   if (!hasShopifyConfig() || isLoading || isError) {
     return (
@@ -78,6 +80,7 @@ function ProductPage() {
   const usps = storeExclusive
     ? USPS.filter(({ text }) => !text.toLowerCase().includes("verzending"))
     : USPS;
+  const saved = isFavorite(product.id);
 
   return (
     <div className="min-h-screen bg-brand-cream text-brand-ink">
@@ -155,14 +158,32 @@ function ProductPage() {
             </ul>
             <StockBadge shopifyProductId={product.shopifyProductId} />
 
-            <div className="mt-6">
-              <AddToCartButton variantId={product.variantId} />
-              {storeExclusive ? (
-                <p className="mt-2 text-sm font-semibold text-brand-green">
-                  Alleen ophalen in de winkel
-                </p>
-              ) : null}
+            <div className="mt-6 flex items-stretch gap-3">
+              <div className="min-w-0 flex-1">
+                <AddToCartButton variantId={product.variantId} />
+              </div>
+              <button
+                type="button"
+                aria-label={saved ? "Verwijder uit favorieten" : "Toevoegen aan favorieten"}
+                aria-pressed={saved}
+                onClick={() =>
+                  toggleFavorite({
+                    id: product.id,
+                    name: product.name,
+                    price: product.price,
+                    image: product.image,
+                  })
+                }
+                className="grid h-12 w-12 shrink-0 place-items-center self-start rounded-full border-2 border-brand-green/20 bg-white text-brand-green shadow-sm transition-colors hover:border-brand-gold hover:bg-brand-gold hover:text-brand-gold-foreground"
+              >
+                <Heart className={`h-5 w-5 ${saved ? "fill-current" : ""}`} />
+              </button>
             </div>
+            {storeExclusive ? (
+              <p className="mt-2 text-sm font-semibold text-brand-green">
+                Alleen ophalen in de winkel
+              </p>
+            ) : null}
 
             <div className="mt-8 border-t border-brand-green/10 pt-6">
               <h2 className="font-display text-xl font-black text-brand-green sm:text-2xl">

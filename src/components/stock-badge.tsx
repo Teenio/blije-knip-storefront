@@ -123,11 +123,17 @@ export function StockBadge({ shopifyProductId }: { shopifyProductId?: string }) 
 
   const label =
     status.quantity != null ? `Nog ${status.quantity} beschikbaar` : "Op voorraad";
+  const lowStock =
+    status.quantity != null && status.quantity >= 1 && status.quantity < 10;
 
   return (
     <StockRow>
       <span
-        className={`h-2.5 w-2.5 shrink-0 rounded-full ${stockDotClass(status.quantity)}`}
+        className={`h-2.5 w-2.5 shrink-0 rounded-full ${stockDotClass(status.quantity)}${
+          lowStock
+            ? " motion-safe:animate-[stockHeartbeat_1.4s_ease-in-out_infinite]"
+            : ""
+        }`}
         aria-hidden
       />
       {label}

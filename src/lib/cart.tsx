@@ -20,59 +20,6 @@ import {
 const CART_ID_KEY = "blije-knip-cart-id";
 export const FREE_SHIPPING_THRESHOLD = 100;
 
-export type WrapVariant = { label: string; variantId: string };
-
-export function getWrapProductId(): string | null {
-  const id = (import.meta.env.VITE_SHOPIFY_WRAP_PRODUCT_ID as string | undefined)?.trim();
-  return id || null;
-}
-
-export function getWrapVariants(): WrapVariant[] {
-  const raw = (import.meta.env.VITE_SHOPIFY_WRAP_VARIANTS as string | undefined)?.trim();
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as Record<string, unknown>;
-      const list: WrapVariant[] = [];
-      for (const [label, value] of Object.entries(parsed)) {
-        if (typeof value === "string" && value.trim()) {
-          list.push({ label, variantId: value.trim() });
-        }
-      }
-      if (list.length > 0) return list;
-    } catch {
-      /* fall through to legacy single ID */
-    }
-  }
-  const legacy = (import.meta.env.VITE_SHOPIFY_WRAP_VARIANT_ID as string | undefined)?.trim();
-  if (legacy) return [{ label: "Neutraal", variantId: legacy }];
-  return [];
-}
-
-/** @deprecated Prefer getWrapVariants(); kept for any single-ID callers */
-export function getWrapVariantId(): string | null {
-  return getWrapVariants()[0]?.variantId ?? null;
-}
-
-export function isWrapVariantId(variantId: string, live?: WrapVariant[]): boolean {
-  const list = live?.length ? live : getWrapVariants();
-  return list.some((v) => v.variantId === variantId);
-}
-
-export function findWrapLine(
-  lines: ShopifyCartLine[],
-  live?: WrapVariant[],
-): ShopifyCartLine | undefined {
-  return lines.find((line) => isWrapVariantId(line.merchandise.id, live));
-}
-
-export function wrapLabelForVariantId(
-  variantId: string,
-  live?: WrapVariant[],
-): string | undefined {
-  const list = live?.length ? live : getWrapVariants();
-  return list.find((v) => v.variantId === variantId)?.label;
-}
-
 type CartContextValue = {
   cart: ShopifyCart | null;
   lines: ShopifyCartLine[];

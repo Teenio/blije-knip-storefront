@@ -5,7 +5,6 @@ Custom storefront (TanStack Start + Vite + Shopify Storefront API). Development 
 ## Catalog
 
 - Products come live from Shopify. Tags: `showcase:assortiment`, `showcase:home`, `categorie:…`, `leeftijd:…`, `badge:…`.
-- Wrap styles load from the Versierpapier product (`VITE_SHOPIFY_WRAP_PRODUCT_ID`); env JSON is fallback.
 
 ## Shipping
 

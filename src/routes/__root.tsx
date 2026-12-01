@@ -12,7 +12,9 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { CartProvider } from "../lib/cart";
+import { FavoritesProvider } from "../lib/favorites";
 import { CartDrawer } from "../components/cart-drawer";
+import { FavoritesDrawer } from "../components/favorites-drawer";
 
 function NotFoundComponent() {
   return (
@@ -135,9 +137,12 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <CartProvider>
-        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-        <Outlet />
-        <CartDrawer />
+        <FavoritesProvider>
+          {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+          <Outlet />
+          <CartDrawer />
+          <FavoritesDrawer />
+        </FavoritesProvider>
       </CartProvider>
     </QueryClientProvider>
   );

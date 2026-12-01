@@ -2,10 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { Heart, ShoppingBasket } from "lucide-react";
 import { formatPrice, productBadges, type Product } from "@/data/catalog";
 import { ProductBadgeSlider } from "@/components/product-badge-slider";
+import { useFavorites } from "@/lib/favorites";
 
 export function ProductCard({ product, className = "" }: { product: Product; className?: string }) {
   const { name, price, oldPrice, image } = product;
   const badges = productBadges(product);
+  const { isFavorite, toggleFavorite } = useFavorites();
+  const saved = isFavorite(product.id);
+
   return (
     <article
       className={`group flex flex-col overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-card shadow-sm transition-all duration-300 hover:-translate-y-1.5 hover:border-brand-gold hover:shadow-xl ${className}`}
@@ -28,11 +32,21 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
         ) : null}
         <button
           type="button"
-          aria-label="Toevoegen aan favorieten"
-          onClick={(e) => e.preventDefault()}
+          aria-label={saved ? "Verwijder uit favorieten" : "Toevoegen aan favorieten"}
+          aria-pressed={saved}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleFavorite({
+              id: product.id,
+              name: product.name,
+              price: product.price,
+              image: product.image,
+            });
+          }}
           className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-brand-cream text-brand-green shadow-md transition-colors hover:bg-brand-gold hover:text-brand-gold-foreground"
         >
-          <Heart className="h-4 w-4" />
+          <Heart className={`h-4 w-4 ${saved ? "fill-current" : ""}`} />
         </button>
       </Link>
       <div className="flex flex-1 flex-col p-4">
