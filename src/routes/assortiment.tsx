@@ -150,6 +150,13 @@ function AssortimentPage() {
     setPage(1);
   }, [filtered.length, sort, badge, q]);
 
+  // Smooth land at top when opening/changing filtered assortiment views.
+  const categorieKey = categorie.join("\0");
+  const leeftijdKey = leeftijd.join("\0");
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, [badge, sort, q, categorieKey, leeftijdKey, search.min, search.max]);
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
@@ -157,8 +164,8 @@ function AssortimentPage() {
   const heading =
     q
       ? `Zoekresultaten`
-      : badge?.toLowerCase() === "nieuw"
-        ? "Nieuw"
+      : badge
+        ? badge
         : categorie.length === 1
           ? categorie[0]
           : "Alle producten";

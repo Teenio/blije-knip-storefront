@@ -20,6 +20,16 @@ function PrivacyPage() {
           Heiligeweg 95B
           <br />
           1561 DG Krommenie
+          <br />
+          KvK: 98358073
+          <br />
+          E-mail:{" "}
+          <a
+            href="mailto:deblijeknip@hotmail.com"
+            className="font-bold text-brand-green underline-offset-2 hover:underline"
+          >
+            deblijeknip@hotmail.com
+          </a>
         </p>
       </PolicySection>
 
@@ -63,7 +73,14 @@ function PrivacyPage() {
         <p>
           Je hebt onder meer recht op inzage, correctie en verwijdering van je
           gegevens, voor zover de wet dat toestaat. Neem daarvoor contact met
-          ons op via de winkel of de contactgegevens op deze website.
+          ons op via de winkel of via{" "}
+          <a
+            href="mailto:deblijeknip@hotmail.com"
+            className="font-bold text-brand-green underline-offset-2 hover:underline"
+          >
+            deblijeknip@hotmail.com
+          </a>
+          .
         </p>
       </PolicySection>
 

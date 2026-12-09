@@ -38,10 +38,10 @@ function RetourbeleidPage() {
         <p>
           Contact:{" "}
           <a
-            href="mailto:blijknipexampleemail@gmail.com"
+            href="mailto:deblijeknip@hotmail.com"
             className="font-bold text-brand-green underline-offset-2 hover:underline"
           >
-            blijknipexampleemail@gmail.com
+            deblijeknip@hotmail.com
           </a>
         </p>
         <p>

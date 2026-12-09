@@ -6,6 +6,7 @@ import {
   Instagram,
   Facebook,
   Music2,
+  Mail,
   Search,
   Heart,
   ShoppingBasket,
@@ -22,21 +23,32 @@ export const STORE_MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=Heiligeweg+95B,+1561+DG+Krommenie";
 
 type NavItem =
-  | { label: string; kind: "hash"; href: string }
-  | { label: string; kind: "route"; to: "/assortiment"; search?: { badge?: string } }
+  | { label: string; kind: "hash"; hash: string }
+  | {
+      label: string;
+      kind: "route";
+      to: "/assortiment";
+      search?: { badge?: string; sort?: "nieuw" };
+    }
   | { label: string; kind: "external"; href: string };
 
 export const NAV: NavItem[] = [
-  { label: "Categorieën", kind: "hash", href: "/#assortiment" },
-  { label: "Nieuw", kind: "route", to: "/assortiment", search: { badge: "Nieuw" } },
-  { label: "Acties", kind: "hash", href: "/#acties" },
-  { label: "Leeftijden", kind: "hash", href: "/#leeftijden" },
+  { label: "Categorieën", kind: "hash", hash: "assortiment" },
+  { label: "Nieuw", kind: "route", to: "/assortiment", search: { badge: "Nieuw", sort: "nieuw" } },
+  { label: "Acties", kind: "hash", hash: "acties" },
 ];
 
 const navLinkClass =
   "rounded-full px-4 py-1.5 text-sm font-bold text-brand-ink/80 transition-colors hover:bg-brand-green-soft hover:text-brand-green";
 
+function scrollToSectionId(id: string) {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 function NavLink({ item, className }: { item: NavItem; className: string }) {
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
   if (item.kind === "route") {
     return (
       <Link to={item.to} search={item.search} className={className}>
@@ -52,7 +64,19 @@ function NavLink({ item, className }: { item: NavItem; className: string }) {
     );
   }
   return (
-    <a href={item.href} className={className}>
+    <a
+      href={`/#${item.hash}`}
+      className={className}
+      onClick={(e) => {
+        e.preventDefault();
+        if (pathname === "/") {
+          scrollToSectionId(item.hash);
+          window.history.replaceState(null, "", `/#${item.hash}`);
+          return;
+        }
+        void navigate({ to: "/", hash: item.hash });
+      }}
+    >
       {item.label}
     </a>
   );
@@ -307,6 +331,16 @@ export function Footer() {
             <p className="mt-4 text-sm font-semibold leading-relaxed text-brand-cream/70">
               De gezelligste speelgoedwinkel van Krommenie. Voor jong, oud en alles daartussenin.
             </p>
+            <p className="mt-4 text-sm font-semibold text-brand-cream/80">
+              KvK: 98358073
+            </p>
+            <a
+              href="mailto:deblijeknip@hotmail.com"
+              className="mt-2 inline-flex items-center gap-2 text-sm font-semibold text-brand-cream/80 transition-colors hover:text-brand-gold"
+            >
+              <Mail className="h-4 w-4 shrink-0 text-brand-gold" />
+              deblijeknip@hotmail.com
+            </a>
           </div>
 
           <div>

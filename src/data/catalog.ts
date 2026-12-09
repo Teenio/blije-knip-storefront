@@ -19,6 +19,8 @@ export type Product = {
   /** First available variant GID for Storefront Cart */
   variantId?: string;
   description?: string;
+  /** ISO publish timestamp from Shopify Storefront API */
+  publishedAt?: string;
   showAssortiment?: boolean;
   showHome?: boolean;
 };
@@ -32,7 +34,6 @@ export const CATEGORY_OPTIONS = [
   "Houten speelgoed",
   "Knuffels",
   "Squishy",
-  "Sleutelhangers",
 ] as const;
 
 export const AGE_OPTIONS = ["0+", "3+", "6+", "9+", "12+", "Volwassenen"] as const;
@@ -131,6 +132,7 @@ export function mapShopifyProduct(node: ShopifyProductNode): Product {
     shopifyProductId: numericIdFromGid(node.id),
     variantId: variant?.id,
     description: node.description?.trim() || undefined,
+    publishedAt: node.publishedAt || undefined,
     showAssortiment: parsed.showAssortiment,
     showHome: parsed.showHome,
   };
@@ -199,7 +201,11 @@ export function sortProducts(list: Product[], sort?: SortKey): Product[] {
     case "prijs-af":
       return copy.sort((a, b) => b.price - a.price);
     case "nieuw":
-      return copy.reverse();
+      return copy.sort((a, b) => {
+        const aTime = a.publishedAt ? Date.parse(a.publishedAt) : 0;
+        const bTime = b.publishedAt ? Date.parse(b.publishedAt) : 0;
+        return bTime - aTime;
+      });
     case "relevantie":
     default:
       return copy;

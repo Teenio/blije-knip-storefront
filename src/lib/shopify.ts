@@ -15,6 +15,7 @@ export type ShopifyProductNode = {
   title: string;
   description: string;
   tags: string[];
+  publishedAt?: string;
   availableForSale: boolean;
   totalInventory?: number | null;
   featuredImage?: { url: string; altText?: string | null } | null;
@@ -147,6 +148,7 @@ const PRODUCT_LIST_FIELDS = `
   title
   description
   tags
+  publishedAt
   availableForSale
   featuredImage {
     url

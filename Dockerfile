@@ -42,6 +42,9 @@ RUN --mount=type=bind,source=package.json,target=package.json \
 
 # Copy the rest of the source files into the image.
 COPY . .
+ARG VITE_SHOPIFY_STORE_DOMAIN
+ARG VITE_SHOPIFY_STOREFRONT_TOKEN
+ENV VITE_SHOPIFY_STORE_DOMAIN=$VITE_SHOPIFY_STORE_DOMAIN VITE_SHOPIFY_STOREFRONT_TOKEN=$VITE_SHOPIFY_STOREFRONT_TOKEN
 # Run the build script.
 RUN npm run build
 
