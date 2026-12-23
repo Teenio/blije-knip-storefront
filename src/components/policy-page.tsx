@@ -9,7 +9,7 @@ export function PolicyPageShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-brand-cream text-brand-ink">
+    <div className="bg-page min-h-screen text-brand-ink">
       <TopBar />
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">

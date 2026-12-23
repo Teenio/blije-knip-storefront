@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlgemeneVoorwaardenRouteImport } from './routes/algemene-voorwaarden'
 import { Route as AssortimentRouteImport } from './routes/assortiment'
+import { Route as OverOnsRouteImport } from './routes/over-ons'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RetourbeleidRouteImport } from './routes/retourbeleid'
 import { Route as ProductIdRouteImport } from './routes/product/$id'
@@ -29,6 +30,11 @@ const AlgemeneVoorwaardenRoute = AlgemeneVoorwaardenRouteImport.update({
 const AssortimentRoute = AssortimentRouteImport.update({
   id: '/assortiment',
   path: '/assortiment',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OverOnsRoute = OverOnsRouteImport.update({
+  id: '/over-ons',
+  path: '/over-ons',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacyRoute = PrivacyRouteImport.update({
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/algemene-voorwaarden': typeof AlgemeneVoorwaardenRoute
   '/assortiment': typeof AssortimentRoute
+  '/over-ons': typeof OverOnsRoute
   '/privacy': typeof PrivacyRoute
   '/retourbeleid': typeof RetourbeleidRoute
   '/product/$id': typeof ProductIdRoute
@@ -59,6 +66,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/algemene-voorwaarden': typeof AlgemeneVoorwaardenRoute
   '/assortiment': typeof AssortimentRoute
+  '/over-ons': typeof OverOnsRoute
   '/privacy': typeof PrivacyRoute
   '/retourbeleid': typeof RetourbeleidRoute
   '/product/$id': typeof ProductIdRoute
@@ -68,6 +76,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/algemene-voorwaarden': typeof AlgemeneVoorwaardenRoute
   '/assortiment': typeof AssortimentRoute
+  '/over-ons': typeof OverOnsRoute
   '/privacy': typeof PrivacyRoute
   '/retourbeleid': typeof RetourbeleidRoute
   '/product/$id': typeof ProductIdRoute
@@ -78,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/algemene-voorwaarden'
     | '/assortiment'
+    | '/over-ons'
     | '/privacy'
     | '/retourbeleid'
     | '/product/$id'
@@ -86,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/algemene-voorwaarden'
     | '/assortiment'
+    | '/over-ons'
     | '/privacy'
     | '/retourbeleid'
     | '/product/$id'
@@ -94,6 +105,7 @@ export interface FileRouteTypes {
     | '/'
     | '/algemene-voorwaarden'
     | '/assortiment'
+    | '/over-ons'
     | '/privacy'
     | '/retourbeleid'
     | '/product/$id'
@@ -103,6 +115,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlgemeneVoorwaardenRoute: typeof AlgemeneVoorwaardenRoute
   AssortimentRoute: typeof AssortimentRoute
+  OverOnsRoute: typeof OverOnsRoute
   PrivacyRoute: typeof PrivacyRoute
   RetourbeleidRoute: typeof RetourbeleidRoute
   ProductIdRoute: typeof ProductIdRoute
@@ -129,6 +142,13 @@ declare module '@tanstack/react-router' {
       path: '/assortiment'
       fullPath: '/assortiment'
       preLoaderRoute: typeof AssortimentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/over-ons': {
+      id: '/over-ons'
+      path: '/over-ons'
+      fullPath: '/over-ons'
+      preLoaderRoute: typeof OverOnsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacy': {
@@ -159,6 +179,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlgemeneVoorwaardenRoute: AlgemeneVoorwaardenRoute,
   AssortimentRoute: AssortimentRoute,
+  OverOnsRoute: OverOnsRoute,
   PrivacyRoute: PrivacyRoute,
   RetourbeleidRoute: RetourbeleidRoute,
   ProductIdRoute: ProductIdRoute,

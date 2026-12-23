@@ -27,15 +27,15 @@ type NavItem =
   | {
       label: string;
       kind: "route";
-      to: "/assortiment";
+      to: "/assortiment" | "/over-ons";
       search?: { badge?: string; sort?: "nieuw" };
     }
   | { label: string; kind: "external"; href: string };
 
 export const NAV: NavItem[] = [
-  { label: "Categorieën", kind: "hash", hash: "assortiment" },
+  { label: "Categorieën", kind: "route", to: "/assortiment", search: {} },
   { label: "Nieuw", kind: "route", to: "/assortiment", search: { badge: "Nieuw", sort: "nieuw" } },
-  { label: "Acties", kind: "hash", hash: "acties" },
+  { label: "Over ons", kind: "route", to: "/over-ons" },
 ];
 
 const navLinkClass =
@@ -51,7 +51,7 @@ function NavLink({ item, className }: { item: NavItem; className: string }) {
 
   if (item.kind === "route") {
     return (
-      <Link to={item.to} search={item.search} className={className}>
+      <Link to={item.to} search={item.search ?? {}} className={className}>
         {item.label}
       </Link>
     );
@@ -315,6 +315,66 @@ function IconBtn({
   );
 }
 
+export const PAYMENT_METHODS = [
+  { name: "Visa", src: "/images/payments/visa.jpg" },
+  { name: "Mastercard", src: "/images/payments/mastercard.jpg" },
+  { name: "Maestro", src: "/images/payments/maestro.jpg" },
+  { name: "Apple Pay", src: "/images/payments/apple-pay.jpg" },
+  { name: "Google Pay", src: "/images/payments/google-pay.jpg" },
+  { name: "Klarna", src: "/images/payments/klarna.jpg" },
+] as const;
+
+export function PaymentMethodsBadges({
+  label = "Betaalmethoden",
+  size = "md",
+  tone = "footer",
+  className = "",
+}: {
+  label?: string;
+  size?: "sm" | "md";
+  tone?: "footer" | "page";
+  className?: string;
+}) {
+  const tile =
+    size === "sm"
+      ? "h-9 w-9 rounded-md p-0.5"
+      : "h-10 w-10 rounded-lg p-1";
+  const labelClass =
+    tone === "footer"
+      ? "text-center text-xs font-bold uppercase tracking-wider text-brand-gold sm:text-left"
+      : "text-xs font-bold uppercase tracking-wider text-brand-ink/55";
+  const listAlign =
+    tone === "footer"
+      ? "justify-center sm:justify-start"
+      : "justify-start";
+  const ringClass =
+    tone === "footer" ? "ring-brand-cream/15" : "ring-brand-green/10";
+
+  return (
+    <div className={className}>
+      <p className={labelClass}>{label}</p>
+      <ul
+        className={`mt-2.5 flex flex-wrap items-center gap-2 ${listAlign}`}
+        aria-label={label}
+      >
+        {PAYMENT_METHODS.map(({ name, src }) => (
+          <li key={name}>
+            <img
+              src={src}
+              alt={name}
+              width={size === "sm" ? 36 : 40}
+              height={size === "sm" ? 36 : 40}
+              loading="lazy"
+              decoding="async"
+              className={`${tile} bg-white object-contain shadow-sm ring-1 ${ringClass}`}
+            />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function Footer() {
   return (
     <footer id="contact" className="bg-brand-green-deep text-brand-cream">
@@ -397,25 +457,29 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-brand-cream/10 pt-6 text-xs font-semibold text-brand-cream/60 sm:flex-row">
-          <p>© {new Date().getFullYear()} De Blije Knip — Krommenie</p>
-          <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-            <Link
-              to="/retourbeleid"
-              className="transition-colors hover:text-brand-gold"
-            >
-              Retourbeleid
-            </Link>
-            <Link to="/privacy" className="transition-colors hover:text-brand-gold">
-              Privacy
-            </Link>
-            <Link
-              to="/algemene-voorwaarden"
-              className="transition-colors hover:text-brand-gold"
-            >
-              Algemene voorwaarden
-            </Link>
-          </nav>
+        <div className="mt-12 border-t border-brand-cream/10 pt-6">
+          <PaymentMethodsBadges className="mb-6" />
+
+          <div className="flex flex-col items-center justify-between gap-3 text-xs font-semibold text-brand-cream/60 sm:flex-row">
+            <p>© {new Date().getFullYear()} De Blije Knip — Krommenie</p>
+            <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+              <Link
+                to="/retourbeleid"
+                className="transition-colors hover:text-brand-gold"
+              >
+                Retourbeleid
+              </Link>
+              <Link to="/privacy" className="transition-colors hover:text-brand-gold">
+                Privacy
+              </Link>
+              <Link
+                to="/algemene-voorwaarden"
+                className="transition-colors hover:text-brand-gold"
+              >
+                Algemene voorwaarden
+              </Link>
+            </nav>
+          </div>
         </div>
       </div>
     </footer>

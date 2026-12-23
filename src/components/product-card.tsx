@@ -1,17 +1,22 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Heart, ShoppingBasket } from "lucide-react";
+import { Check, Heart, ShoppingBasket } from "lucide-react";
 import { formatPrice, productBadges, type Product } from "@/data/catalog";
 import { ProductBadgeSlider } from "@/components/product-badge-slider";
 import { useFavorites } from "@/lib/favorites";
+import { useCart } from "@/lib/cart";
 
 const CYCLE_MS = 3000;
 
 export function ProductCard({ product, className = "" }: { product: Product; className?: string }) {
-  const { name, price, oldPrice, image } = product;
+  const { name, price, oldPrice, image, variantId, availableForSale } = product;
   const badges = productBadges(product);
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { addItem, isBusy } = useCart();
   const saved = isFavorite(product.id);
+  const [justAdded, setJustAdded] = useState(false);
+  const inStock = availableForSale !== false;
+  const canAdd = Boolean(variantId) && inStock && !isBusy;
 
   const gallery = useMemo(
     () => (product.images?.length ? product.images : [image]).filter(Boolean),
@@ -61,7 +66,7 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
             alt={name}
             loading={i === 0 ? "lazy" : "eager"}
             className={`absolute inset-0 h-full w-full object-contain p-3 transition-opacity duration-500 ${
-              i === index ? "opacity-100" : "opacity-0"
+              i === index ? (inStock ? "opacity-100" : "opacity-50") : "opacity-0"
             }`}
           />
         ))}
@@ -70,6 +75,15 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
             <ProductBadgeSlider badges={badges} shape="pill" />
           </div>
         ) : null}
+        <span
+          className={`absolute bottom-3 left-3 z-10 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide shadow-sm ${
+            inStock
+              ? "bg-brand-green-soft text-brand-green"
+              : "bg-red-50 text-red-600"
+          }`}
+        >
+          {inStock ? "Op voorraad" : "Uitverkocht"}
+        </span>
         <button
           type="button"
           aria-label={saved ? "Verwijder uit favorieten" : "Toevoegen aan favorieten"}
@@ -125,10 +139,30 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
           </div>
           <button
             type="button"
-            aria-label="In winkelmand"
-            className="grid h-10 w-10 place-items-center rounded-full bg-brand-green text-brand-gold transition-all hover:-translate-y-0.5 hover:bg-brand-green-deep"
+            aria-label={
+              !inStock
+                ? "Uitverkocht"
+                : justAdded
+                  ? "Toegevoegd aan winkelmand"
+                  : "In winkelmand"
+            }
+            disabled={!canAdd}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!variantId || !canAdd) return;
+              void (async () => {
+                const ok = await addItem(variantId, 1);
+                if (!ok) return;
+                setJustAdded(true);
+                window.setTimeout(() => setJustAdded(false), 1200);
+              })();
+            }}
+            className={`grid h-10 w-10 place-items-center rounded-full bg-brand-green text-brand-gold transition-all hover:-translate-y-0.5 hover:bg-brand-green-deep disabled:translate-y-0 disabled:opacity-50 ${
+              justAdded ? "ring-2 ring-brand-gold ring-offset-2 ring-offset-card" : ""
+            }`}
           >
-            <ShoppingBasket className="h-4 w-4" />
+            {justAdded ? <Check className="h-4 w-4" /> : <ShoppingBasket className="h-4 w-4" />}
           </button>
         </div>
       </div>

@@ -1,8 +1,19 @@
 import { createFileRoute, Link, useRouterState } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import {
   Sparkles,
   ArrowRight,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Heart,
@@ -12,9 +23,15 @@ import {
   Blocks,
   PartyPopper,
   BadgeCheck,
+  Car,
+  Baby,
+  Shirt,
+  Flower2,
+  Puzzle,
+  GraduationCap,
   type LucideIcon,
 } from "lucide-react";
-import { Footer, Header, STORE_MAPS_URL, TopBar } from "@/components/site-chrome";
+import { Footer, Header, TopBar } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import {
@@ -23,8 +40,9 @@ import {
   type Product,
 } from "@/data/catalog";
 import { GOOGLE_REVIEWS } from "@/data/google-reviews";
+import { FAQ_ITEMS } from "@/data/faq";
 import { AverageStars } from "@/components/product-reviews";
-import { useAutoScroll } from "@/hooks/use-auto-scroll";
+import { useAutoScroll, type AutoScrollMode } from "@/hooks/use-auto-scroll";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -43,7 +61,7 @@ function Index() {
   }, [hash]);
 
   return (
-    <div id="home" className="min-h-screen bg-brand-cream text-brand-ink">
+    <div id="home" className="bg-page min-h-screen text-brand-ink">
       <TopBar />
       <Header />
       <main>
@@ -51,9 +69,10 @@ function Index() {
         <Categories id="assortiment" />
         <PromoTiles id="acties" />
         <RecommendedForYou />
+        <BrandsCarousel />
         <ProductCarousel id="nieuw" />
         <GoogleReviewsCarousel />
-        <AboutUs />
+        <FaqSection />
       </main>
       <Footer />
     </div>
@@ -61,46 +80,105 @@ function Index() {
 }
 
 /* ---------- Hero banner ---------- */
+const HERO_SLIDES = [
+  {
+    id: "speelgoed",
+    image: "/images/hero-banner.jpg",
+    imagePosition: "object-[72%_center] lg:object-[68%_center]",
+    mobileImagePosition: "object-[70%_center]",
+    headline: "Spelen, ontdekken en genieten!",
+    support: "Bij De Blije Knip vind je altijd iets leuks!",
+    /** Soft illustrated scene can float; photos stay sharp without it */
+    floatScene: true,
+    busyPhoto: false,
+  },
+  {
+    id: "prijzen",
+    image: "/images/hero-banner-prijzen.jpg",
+    imagePosition: "object-center",
+    mobileImagePosition: "object-center",
+    headline: "Altijd scherp geprijsd",
+    support: "Voor jong én oud — speelgoed voor kids én leuks voor volwassenen",
+    floatScene: false,
+    busyPhoto: true,
+  },
+] as const;
+
+const HERO_AUTO_MS = 6000;
+
 function HeroBanner() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const slide = HERO_SLIDES[index] ?? HERO_SLIDES[0];
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (paused || reduceMotion || HERO_SLIDES.length < 2) return;
+    const id = window.setInterval(() => {
+      setIndex((i) => (i + 1) % HERO_SLIDES.length);
+    }, HERO_AUTO_MS);
+    return () => window.clearInterval(id);
+  }, [paused, reduceMotion]);
+
+  const go = (next: number) => {
+    setIndex((next + HERO_SLIDES.length) % HERO_SLIDES.length);
+  };
+
   return (
-    <section className="relative overflow-hidden border-b border-brand-green/10 bg-brand-cream">
+    <section className="relative overflow-hidden border-b border-brand-green/10 bg-transparent">
       <SectionAccents items={ACCENTS_HERO_SHELL} />
-      <div className="relative z-10 mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        <div className="relative min-h-[28rem] overflow-hidden rounded-[2.25rem] bg-brand-cream shadow-[0_18px_50px_-28px_rgba(42,74,52,0.35)] ring-1 ring-brand-gold/25 sm:min-h-[32rem] lg:min-h-[min(72vh,38rem)]">
-          <img
-            src="/images/hero-banner.jpg"
-            alt=""
-            aria-hidden
-            className="absolute inset-0 h-full w-full object-cover object-[78%_center] motion-safe:animate-[heroSceneFloat_7s_ease-in-out_infinite] sm:object-[72%_center] lg:object-[68%_center]"
-          />
+      <div className="relative z-10 mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+        <div
+          className="relative flex flex-col overflow-hidden rounded-[2.25rem] bg-brand-cream shadow-[0_18px_50px_-28px_rgba(42,74,52,0.35)] ring-1 ring-brand-gold/25 sm:min-h-[32rem] sm:block lg:min-h-[min(72vh,38rem)]"
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onPointerDown={() => setPaused(true)}
+          onPointerUp={() => setPaused(false)}
+        >
+          {/* Desktop scenes */}
+          {HERO_SLIDES.map((s, i) => (
+            <img
+              key={s.id}
+              src={s.image}
+              alt=""
+              aria-hidden
+              className={`pointer-events-none absolute inset-0 hidden h-full w-full object-cover transition-opacity duration-700 sm:block ${s.imagePosition} ${
+                i === index ? "opacity-100" : "opacity-0"
+              } ${i === index && s.floatScene && !reduceMotion ? "motion-safe:animate-[heroSceneFloat_7s_ease-in-out_infinite]" : ""}`}
+            />
+          ))}
           <span className="sr-only">Speelgoed van De Blije Knip</span>
 
-          {/* Subtle left fade only — art already leaves cream space */}
+          {/* Soft left cream veil — blends like original bunny hero */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-brand-cream/55 via-transparent to-transparent sm:bg-gradient-to-r sm:from-brand-cream/50 sm:via-brand-cream/10 sm:to-transparent sm:via-35%"
+            className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-brand-cream/55 via-brand-cream/15 to-transparent via-35% sm:block"
           />
 
-          {/* Dense bridging hearts + sparkles */}
+          {/* Accents — mostly desktop / non-colliding */}
           <Heart
             aria-hidden
-            className="pointer-events-none absolute left-[10%] top-[12%] z-20 h-5 w-5 fill-current text-brand-gold/75 motion-safe:animate-[heroHeartFloat_2.8s_ease-in-out_infinite] sm:left-[24%] sm:top-[16%] sm:h-6 sm:w-6"
+            className="pointer-events-none absolute left-[24%] top-[16%] z-20 hidden h-6 w-6 fill-current text-brand-gold/75 motion-safe:animate-[heroHeartFloat_2.8s_ease-in-out_infinite] sm:block"
           />
           <Heart
             aria-hidden
-            className="pointer-events-none absolute left-[18%] top-[28%] z-20 h-3.5 w-3.5 text-brand-green/45 motion-safe:animate-[heroHeartFloat_3.1s_ease-in-out_infinite] motion-safe:[animation-delay:350ms] sm:left-[30%] sm:top-[26%]"
+            className="pointer-events-none absolute left-[30%] top-[26%] z-20 hidden h-3.5 w-3.5 text-brand-green/45 motion-safe:animate-[heroHeartFloat_3.1s_ease-in-out_infinite] motion-safe:[animation-delay:350ms] sm:block"
           />
           <Heart
             aria-hidden
-            className="pointer-events-none absolute left-[38%] top-[18%] z-20 h-4 w-4 fill-current text-brand-green/40 motion-safe:animate-[heroHeartFloat_3.4s_ease-in-out_infinite] motion-safe:[animation-delay:500ms] sm:left-[40%] sm:top-[22%] sm:h-5 sm:w-5"
+            className="pointer-events-none absolute left-[40%] top-[22%] z-20 hidden h-5 w-5 fill-current text-brand-green/40 motion-safe:animate-[heroHeartFloat_3.4s_ease-in-out_infinite] motion-safe:[animation-delay:500ms] sm:block"
           />
           <Heart
             aria-hidden
-            className="pointer-events-none absolute left-[14%] top-[52%] z-20 h-4 w-4 text-brand-gold/55 motion-safe:animate-[heroHeartFloat_2.9s_ease-in-out_infinite] motion-safe:[animation-delay:700ms] sm:left-[28%] sm:top-[58%] sm:h-5 sm:w-5"
-          />
-          <Heart
-            aria-hidden
-            className="pointer-events-none absolute left-[32%] top-[62%] z-20 h-3 w-3 fill-current text-brand-green/35 motion-safe:animate-[heroHeartFloat_3.3s_ease-in-out_infinite] motion-safe:[animation-delay:200ms] sm:left-[36%] sm:top-[68%]"
+            className="pointer-events-none absolute left-[28%] top-[58%] z-20 hidden h-5 w-5 text-brand-gold/55 motion-safe:animate-[heroHeartFloat_2.9s_ease-in-out_infinite] motion-safe:[animation-delay:700ms] sm:block"
           />
           <Heart
             aria-hidden
@@ -116,32 +194,107 @@ function HeroBanner() {
           />
           <Sparkles
             aria-hidden
-            className="pointer-events-none absolute left-[42%] top-[36%] z-20 h-4 w-4 text-brand-gold/55 motion-safe:animate-pulse sm:left-[44%] sm:top-[18%] sm:h-5 sm:w-5"
+            className="pointer-events-none absolute left-[44%] top-[18%] z-20 hidden h-5 w-5 text-brand-gold/55 motion-safe:animate-pulse sm:block"
           />
           <Sparkles
             aria-hidden
-            className="pointer-events-none absolute bottom-[20%] left-[16%] z-20 h-3.5 w-3.5 text-brand-gold/45 motion-safe:animate-pulse motion-safe:[animation-delay:450ms] sm:bottom-[24%] sm:left-[26%]"
+            className="pointer-events-none absolute bottom-[24%] left-[26%] z-20 hidden h-3.5 w-3.5 text-brand-gold/45 motion-safe:animate-pulse motion-safe:[animation-delay:450ms] sm:block"
           />
           <Sparkles
             aria-hidden
             className="pointer-events-none absolute right-[22%] top-[42%] z-20 hidden h-4 w-4 text-brand-gold/40 motion-safe:animate-pulse motion-safe:[animation-delay:700ms] md:block"
           />
 
-          <div className="relative z-10 flex h-full min-h-[28rem] max-w-xl flex-col justify-start px-6 pb-10 pt-10 text-center sm:min-h-[32rem] sm:justify-center sm:px-10 sm:text-left lg:min-h-[min(72vh,38rem)] lg:max-w-2xl lg:px-14 lg:py-16">
-            <h1 className="font-hero text-[2.65rem] font-bold leading-[1.05] text-brand-green motion-safe:animate-[heroRise_0.7s_ease-out] sm:text-6xl lg:text-7xl xl:text-8xl">
-              Spelen, ontdekken en genieten!
+          {/* Copy + CTA — open overlay like original bunny hero */}
+          <div
+            key={slide.id}
+            className="relative z-10 flex flex-col items-center px-5 pb-5 pt-6 text-center motion-safe:animate-[heroRise_0.55s_ease-out] sm:absolute sm:inset-0 sm:h-full sm:min-h-[32rem] sm:max-w-xl sm:items-start sm:justify-center sm:px-10 sm:pb-10 sm:pt-10 sm:text-left lg:min-h-[min(72vh,38rem)] lg:max-w-2xl lg:px-14 lg:py-16"
+          >
+            <Heart
+              aria-hidden
+              className="mb-2 h-4 w-4 fill-current text-brand-gold/55 motion-safe:animate-[heroHeartFloat_2.8s_ease-in-out_infinite] sm:hidden"
+            />
+            <h1
+              className={`font-hero text-[2.15rem] font-bold leading-[1.08] text-brand-green sm:text-6xl lg:text-7xl xl:text-8xl ${
+                slide.busyPhoto ? "drop-shadow-[0_2px_12px_rgba(250,247,240,0.9)]" : ""
+              }`}
+            >
+              {slide.headline}
             </h1>
-            <p className="mx-auto mt-4 max-w-md text-base font-semibold text-brand-ink/75 motion-safe:animate-[heroRise_0.75s_ease-out] motion-safe:[animation-delay:80ms] motion-safe:[animation-fill-mode:both] sm:mx-0 sm:mt-5 sm:text-xl">
-              Bij De Blije Knip vind je altijd iets leuks!
+            <p
+              className={`mx-auto mt-3 max-w-sm text-sm font-semibold text-brand-ink sm:mx-0 sm:mt-5 sm:max-w-md sm:text-xl ${
+                slide.busyPhoto ? "drop-shadow-[0_1px_8px_rgba(250,247,240,0.95)]" : ""
+              }`}
+            >
+              {slide.support}
             </p>
-            <div className="mt-7 flex justify-center motion-safe:animate-[heroRise_0.8s_ease-out] motion-safe:[animation-delay:140ms] motion-safe:[animation-fill-mode:both] sm:mt-9 sm:justify-start">
+            <div className="mt-5 flex w-full justify-center sm:mt-9 sm:justify-start">
               <Link
                 to="/assortiment"
-                className="group inline-flex items-center gap-2 rounded-full bg-brand-green px-9 py-4 text-base font-bold text-brand-cream shadow-[0_12px_28px_-8px_rgba(42,74,52,0.55)] transition-all hover:-translate-y-0.5 hover:bg-brand-green-deep hover:shadow-[0_16px_34px_-8px_rgba(42,74,52,0.6)] active:translate-y-0"
+                className="group inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-full bg-brand-green px-7 py-3.5 text-base font-bold text-brand-cream shadow-[0_12px_28px_-8px_rgba(42,74,52,0.55)] transition-all hover:-translate-y-0.5 hover:bg-brand-green-deep hover:shadow-[0_16px_34px_-8px_rgba(42,74,52,0.6)] active:translate-y-0 sm:w-auto sm:px-9 sm:py-4"
               >
                 Shop nu
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
               </Link>
+            </div>
+          </div>
+
+          {/* Mobile image band */}
+          <div className="relative aspect-[5/4] w-full shrink-0 sm:hidden">
+            {HERO_SLIDES.map((s, i) => (
+              <img
+                key={s.id}
+                src={s.image}
+                alt=""
+                aria-hidden
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${s.mobileImagePosition} ${
+                  i === index ? "opacity-100" : "opacity-0"
+                }`}
+              />
+            ))}
+            <Heart
+              aria-hidden
+              className="pointer-events-none absolute left-[8%] top-[14%] h-4 w-4 fill-current text-brand-gold/50 motion-safe:animate-[heroHeartFloat_3s_ease-in-out_infinite]"
+            />
+            <Sparkles
+              aria-hidden
+              className="pointer-events-none absolute right-[12%] top-[18%] h-3.5 w-3.5 text-brand-gold/45 motion-safe:animate-pulse"
+            />
+          </div>
+
+          {/* Controls */}
+          <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 sm:bottom-6 sm:left-auto sm:right-6 sm:translate-x-0">
+            <div className="hidden gap-2 sm:flex">
+              <button
+                type="button"
+                aria-label="Vorige slide"
+                onClick={() => go(index - 1)}
+                className="grid h-10 w-10 place-items-center rounded-full border border-brand-green/20 bg-brand-cream/90 text-brand-green shadow-sm backdrop-blur-sm transition-colors hover:bg-brand-green hover:text-brand-cream"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Volgende slide"
+                onClick={() => go(index + 1)}
+                className="grid h-10 w-10 place-items-center rounded-full border border-brand-green/20 bg-brand-cream/90 text-brand-green shadow-sm backdrop-blur-sm transition-colors hover:bg-brand-green hover:text-brand-cream"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex items-center gap-2 rounded-full bg-brand-cream/90 px-3 py-2 shadow-sm ring-1 ring-brand-green/10 backdrop-blur-sm">
+              {HERO_SLIDES.map((s, i) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-label={`Ga naar slide ${i + 1}`}
+                  aria-current={i === index}
+                  onClick={() => setIndex(i)}
+                  className={`h-2.5 rounded-full transition-all ${
+                    i === index ? "w-6 bg-brand-green" : "w-2.5 bg-brand-green/30 hover:bg-brand-green/50"
+                  }`}
+                />
+              ))}
             </div>
           </div>
         </div>
@@ -237,6 +390,15 @@ const ACCENTS_PRODUCTS: AccentItem[] = [
   { kind: "heart", className: "right-[42%] bottom-[8%] hidden h-3.5 w-3.5 text-brand-green/25 sm:block", delay: "550ms", duration: "3.3s" },
 ];
 
+const ACCENTS_BRANDS: AccentItem[] = [
+  { kind: "sparkle", className: "left-[4%] top-[12%] h-3.5 w-3.5 text-brand-gold/40", delay: "150ms" },
+  { kind: "heart", className: "left-[6%] top-[38%] h-3.5 w-3.5 text-brand-green/35", filled: true, delay: "300ms", duration: "3s" },
+  { kind: "heart", className: "left-[3%] bottom-[12%] h-3 w-3 text-brand-gold/30", delay: "450ms", duration: "2.8s" },
+  { kind: "sparkle", className: "right-[4%] top-[14%] h-4 w-4 text-brand-gold/35", delay: "220ms" },
+  { kind: "heart", className: "right-[6%] top-[40%] hidden h-3.5 w-3.5 text-brand-green/30 sm:block", delay: "500ms", duration: "3.2s" },
+  { kind: "sparkle", className: "right-[5%] bottom-[12%] hidden h-3 w-3 text-brand-gold/28 md:block", delay: "380ms" },
+];
+
 const ACCENTS_REVIEWS: AccentItem[] = [
   { kind: "heart", className: "left-[3%] top-[14%] h-3.5 w-3.5 text-brand-gold/40", filled: true, duration: "3.2s" },
   { kind: "sparkle", className: "left-[7%] top-[40%] h-3 w-3 text-brand-gold/32", delay: "250ms" },
@@ -248,17 +410,15 @@ const ACCENTS_REVIEWS: AccentItem[] = [
   { kind: "heart", className: "right-[40%] bottom-[8%] hidden h-3 w-3 text-brand-gold/28 lg:block", delay: "600ms", duration: "3.4s" },
 ];
 
-const ACCENTS_ABOUT: AccentItem[] = [
-  { kind: "heart", className: "left-[3%] top-[8%] h-4 w-4 text-brand-gold/45", filled: true, duration: "3s" },
-  { kind: "sparkle", className: "left-[6%] top-[28%] h-3.5 w-3.5 text-brand-gold/35", delay: "200ms" },
-  { kind: "heart", className: "left-[4%] bottom-[14%] h-3.5 w-3.5 text-brand-green/35", delay: "450ms", duration: "3.4s" },
-  { kind: "sparkle", className: "left-[8%] bottom-[6%] hidden h-3 w-3 text-brand-gold/30 sm:block", delay: "100ms" },
-  { kind: "sparkle", className: "right-[4%] top-[10%] hidden h-4 w-4 text-brand-gold/40 sm:block", delay: "300ms" },
-  { kind: "heart", className: "right-[6%] top-[32%] h-3.5 w-3.5 text-brand-green/35", delay: "500ms", duration: "2.8s" },
-  { kind: "sparkle", className: "right-[5%] bottom-[18%] h-3.5 w-3.5 text-brand-gold/35", delay: "600ms" },
-  { kind: "heart", className: "right-[8%] bottom-[6%] hidden h-3 w-3 text-brand-gold/30 md:block", filled: true, delay: "200ms", duration: "2.7s" },
-  { kind: "heart", className: "left-[42%] top-[4%] hidden h-3.5 w-3.5 text-brand-green/28 lg:block", delay: "350ms", duration: "3.1s" },
+const ACCENTS_FAQ: AccentItem[] = [
+  { kind: "sparkle", className: "left-[4%] top-[12%] h-3.5 w-3.5 text-brand-gold/40", delay: "200ms" },
+  { kind: "heart", className: "left-[6%] top-[40%] h-3.5 w-3.5 text-brand-green/35", filled: true, delay: "350ms", duration: "3s" },
+  { kind: "heart", className: "right-[5%] top-[16%] h-4 w-4 text-brand-gold/35", delay: "150ms", duration: "2.8s" },
+  { kind: "sparkle", className: "right-[7%] bottom-[18%] hidden h-3 w-3 text-brand-gold/30 sm:block", delay: "450ms" },
 ];
+
+/** Shared marquee crawl speed (px per frame) for categories, products, reviews. */
+const MARQUEE_SPEED = 0.55;
 
 /* ---------- Reusable Carousel ---------- */
 function Carousel({
@@ -267,22 +427,46 @@ function Carousel({
   children,
   id,
   autoScroll = false,
+  autoScrollMode = "step",
+  marqueeSpeed,
   accents,
 }: {
   title: string;
   eyebrow?: string;
-  children: React.ReactNode;
+  children: ReactNode;
   id?: string;
   autoScroll?: boolean;
+  autoScrollMode?: AutoScrollMode;
+  /** Marquee pixels per frame; higher = faster. */
+  marqueeSpeed?: number;
   accents?: AccentItem[];
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const { pause, resume, resumeSoon } = useAutoScroll(ref, autoScroll);
+  const isMarquee = autoScroll && autoScrollMode === "marquee";
+  const { pause, resume, resumeSoon } = useAutoScroll(ref, autoScroll, {
+    mode: autoScrollMode,
+    pxPerFrame: marqueeSpeed,
+    loop: isMarquee,
+  });
   const scroll = (dir: 1 | -1) => {
     const el = ref.current;
     if (!el) return;
     el.scrollBy({ left: dir * el.clientWidth * 0.85, behavior: "smooth" });
   };
+  const items = Children.toArray(children);
+  const track = isMarquee
+    ? [
+        ...items,
+        ...items.map((child, i) =>
+          isValidElement(child)
+            ? cloneElement(child as ReactElement<{ "aria-hidden"?: boolean }>, {
+                key: `loop-${String((child as ReactElement).key ?? i)}`,
+                "aria-hidden": true,
+              })
+            : child,
+        ),
+      ]
+    : items;
   return (
     <section
       id={id}
@@ -324,9 +508,13 @@ function Carousel({
           ref={ref}
           onPointerDown={pause}
           onPointerUp={resumeSoon}
-          className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5"
+          className={`-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 ${
+            isMarquee
+              ? "snap-none scroll-auto"
+              : "snap-x snap-mandatory scroll-smooth"
+          }`}
         >
-          {children}
+          {track}
         </div>
       </div>
     </section>
@@ -350,6 +538,12 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   "Houten speelgoed": Blocks,
   Knuffels: Heart,
   Squishy: Sparkles,
+  Voertuigen: Car,
+  Babys: Baby,
+  Jongens: Shirt,
+  Meiden: Flower2,
+  Puzzels: Puzzle,
+  Educatief: GraduationCap,
 };
 
 const CATEGORY_IMAGES: Record<string, string> = {
@@ -359,6 +553,12 @@ const CATEGORY_IMAGES: Record<string, string> = {
   "Houten speelgoed": "/images/categories/houten-speelgoed.jpg",
   Knuffels: "/images/categories/knuffels.jpg",
   Squishy: "/images/categories/squishy.jpg",
+  Voertuigen: "/images/categories/voertuigen.jpg",
+  Babys: "/images/categories/babys.jpg",
+  Jongens: "/images/categories/jongens.jpg",
+  Meiden: "/images/categories/meiden.jpg",
+  Puzzels: "/images/categories/puzzels.jpg",
+  Educatief: "/images/categories/educatief.jpg",
 };
 
 const CATEGORIES: CategoryTile[] = [
@@ -419,6 +619,9 @@ function Categories({ id }: { id?: string }) {
       id={id}
       eyebrow="Ons assortiment"
       title="De populaire categorieën speelgoed"
+      autoScroll
+      autoScrollMode="marquee"
+      marqueeSpeed={MARQUEE_SPEED}
       accents={ACCENTS_CATEGORIES}
     >
       {CATEGORIES.map(({ icon: Icon, title, param, sort, badge, image }, index) => {
@@ -475,7 +678,9 @@ const PROMOS = [
     eyebrow: "Nieuw binnen",
     title: "Nieuw in de winkel",
     desc: "Wekelijks nieuwe items",
-    image: "/images/promo/nieuw-binnen.png",
+    image: "/images/promo/nieuw-binnen.jpg",
+    /** Square portrait — bias slightly up so face + toy stay in frame */
+    objectPosition: "object-[center_30%]",
     search: { badge: "Nieuw", sort: "nieuw" as const },
   },
   {
@@ -483,6 +688,8 @@ const PROMOS = [
     title: "Feestdagen",
     desc: "Cadeaus & decoratie",
     image: "/images/promo/feestdagen.jpg",
+    /** Keep boys + train in frame (subjects sit lower in the photo) */
+    objectPosition: "object-[center_70%]",
     search: { badge: "Feestdagen" },
   },
 ];
@@ -492,7 +699,7 @@ function PromoTiles({ id }: { id?: string }) {
     <section id={id} className="relative scroll-mt-28 overflow-hidden px-4 py-8 sm:px-6 lg:px-8">
       <SectionAccents items={ACCENTS_PROMOS} />
       <div className="relative z-10 mx-auto grid max-w-7xl gap-4 md:grid-cols-2">
-        {PROMOS.map(({ eyebrow, title, desc, image, search }) => (
+        {PROMOS.map(({ eyebrow, title, desc, image, objectPosition, search }) => (
           <Link
             key={title}
             to="/assortiment"
@@ -503,20 +710,23 @@ function PromoTiles({ id }: { id?: string }) {
               src={image}
               alt={title}
               loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              decoding="async"
+              className={`absolute inset-0 h-full w-full object-cover ${objectPosition} transition-transform duration-500 group-hover:scale-105`}
             />
             <div
               aria-hidden
-              className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-brand-green-deep/90 via-brand-green-deep/45 to-transparent"
+              className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-brand-green-deep via-brand-green-deep/70 to-transparent"
             />
             <div className="relative">
               <span className="inline-block rounded-full bg-brand-cream/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-cream/90 backdrop-blur-sm">
                 {eyebrow}
               </span>
-              <h3 className="mt-3 font-display text-2xl font-black leading-tight text-brand-cream sm:text-3xl">
+              <h3 className="mt-3 font-hero text-3xl font-bold leading-tight text-brand-cream drop-shadow-[0_2px_8px_rgba(0,0,0,0.45)] sm:text-4xl">
                 {title}
               </h3>
-              <p className="mt-1.5 text-sm font-semibold text-brand-cream/85">{desc}</p>
+              <p className="mt-1.5 text-sm font-semibold text-brand-cream/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.35)]">
+                {desc}
+              </p>
             </div>
           </Link>
         ))}
@@ -572,6 +782,54 @@ function RecommendedForYou() {
   );
 }
 
+/* ---------- Brands showcase ---------- */
+const BRANDS = [
+  { name: "SES Creative", image: "/images/brands/ses-creative.jpg" },
+  { name: "Jumbo", image: "/images/brands/jumbo.jpg" },
+  { name: "Disney", image: "/images/brands/disney.jpg" },
+  { name: "Totum", image: "/images/brands/totum.jpg" },
+  { name: "BLDR", image: "/images/brands/bldr.png" },
+  { name: "Woodyland", image: "/images/brands/woodyland.png" },
+  { name: "Toi-Toys", image: "/images/brands/toi-toys.jpg" },
+  { name: "Squishmallows", image: "/images/brands/squishmallows.jpg" },
+  { name: "Craft Blocks", image: "/images/brands/craft-blocks.webp" },
+] as const;
+
+function BrandsCarousel() {
+  return (
+    <Carousel
+      eyebrow="Merken"
+      title="Merken in onze winkel"
+      autoScroll
+      autoScrollMode="marquee"
+      marqueeSpeed={MARQUEE_SPEED}
+      accents={ACCENTS_BRANDS}
+    >
+      {BRANDS.map(({ name, image }) => (
+        <Link
+          key={name}
+          to="/assortiment"
+          search={{ merk: name }}
+          className="flex w-36 shrink-0 snap-start flex-col overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-white shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:border-brand-gold sm:w-40"
+        >
+          <div className="flex aspect-[3/4] items-center justify-center bg-brand-cream/60 p-5">
+            <img
+              src={image}
+              alt={name}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain object-center"
+            />
+          </div>
+          <p className="border-t border-brand-green/10 px-3 py-2.5 text-center text-xs font-bold text-brand-ink/70 sm:text-sm">
+            {name}
+          </p>
+        </Link>
+      ))}
+    </Carousel>
+  );
+}
+
 /* ---------- Recommended product carousel ---------- */
 function ProductCarousel({ id }: { id?: string }) {
   const { products, isLoading, isError } = useShopifyShowcase("home", 8);
@@ -607,118 +865,6 @@ function ProductCarousel({ id }: { id?: string }) {
   );
 }
 
-/* ---------- Over ons ---------- */
-function AboutUs() {
-  return (
-    <section id="over-ons" className="relative scroll-mt-28 overflow-hidden px-4 pb-24 sm:px-6 lg:px-8">
-      <SectionAccents items={ACCENTS_ABOUT} />
-      <div className="relative z-10 mx-auto max-w-6xl">
-        <div className="relative overflow-hidden rounded-[2.5rem] border border-brand-green/15 bg-brand-green-soft p-8 sm:p-12 lg:p-16">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-brand-gold-soft/60 blur-3xl"
-          />
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -bottom-20 -left-20 h-64 w-64 rounded-full bg-brand-green/15 blur-3xl"
-          />
-          <Heart
-            aria-hidden
-            className="pointer-events-none absolute right-10 top-10 hidden h-5 w-5 text-brand-gold/50 motion-safe:animate-[heroHeartFloat_3s_ease-in-out_infinite] md:block"
-          />
-          <Sparkles
-            aria-hidden
-            className="pointer-events-none absolute bottom-10 left-10 hidden h-4 w-4 text-brand-gold/40 motion-safe:animate-pulse sm:block"
-          />
-
-          <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand-green px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-cream">
-              Over ons
-            </span>
-            <h2 className="mt-5 font-display text-3xl font-black leading-tight text-brand-green sm:text-4xl lg:text-5xl">
-              Welkom bij De Blije Knip!
-            </h2>
-
-            <div className="mt-8 flex justify-center sm:justify-start">
-              <figure className="flex w-36 flex-col items-center text-center sm:w-40">
-                <div className="overflow-hidden rounded-full border-4 border-brand-cream shadow-lg ring-2 ring-brand-green/15">
-                  <img
-                    src="/images/about/irene.jpg"
-                    alt="Irene van De Blije Knip"
-                    className="h-36 w-36 object-cover sm:h-40 sm:w-40"
-                  />
-                </div>
-                <figcaption className="mt-3">
-                  <p className="font-display text-lg font-black text-brand-green">Irene</p>
-                  <p className="text-xs font-semibold text-brand-ink/55">Eigenaresse</p>
-                </figcaption>
-              </figure>
-            </div>
-
-            <div className="mt-10 max-w-3xl space-y-4 text-base font-semibold leading-relaxed text-brand-ink/80 sm:text-lg">
-              <p>Wat ontzettend leuk dat je een kijkje neemt in mijn webshop!</p>
-              <p>
-                Mijn naam is Irene en in november 2025 besloot ik mijn droom achterna te gaan. Met
-                heel veel enthousiasme, een flinke dosis lef en natuurlijk ook een beetje gezonde
-                spanning opende ik de deuren van De Blije Knip in Krommenie.
-              </p>
-              <p>
-                Wat begon als een droom, is inmiddels een winkel geworden waar ik iedere dag met
-                veel liefde en plezier aan werk. Ik vind het heerlijk om mensen blij te maken, mee
-                te denken en steeds weer op zoek te gaan naar leuke, bijzondere én betaalbare
-                producten.
-              </p>
-              <p>
-                Maar De Blije Knip is meer dan alleen de fysieke winkel! Ook online wil ik je
-                verrassen met een leuk en steeds wisselend assortiment.
-              </p>
-              <p>
-                Goed om te weten: het assortiment in de webshop kan anders zijn dan wat je in de
-                winkel vindt. Online ontdek je namelijk ook producten die niet in de fysieke winkel
-                verkrijgbaar zijn. Zo valt er op beide plekken steeds iets nieuws te ontdekken!
-              </p>
-              <p>
-                Of je nu op zoek bent naar speelgoed, een origineel cadeautje of gewoon iets leuks
-                voor jezelf: ik hoop dat je hier iets vindt waar je blij van wordt.
-              </p>
-              <p>
-                Achter De Blije Knip staat geen groot bedrijf, maar gewoon ik. Met heel veel liefde,
-                enthousiasme en persoonlijke aandacht.
-              </p>
-              <div className="pt-2 text-brand-green">
-                <p>Veel shopplezier!</p>
-                <p className="mt-3">Liefs,</p>
-                <p className="font-display text-xl font-black">Irene</p>
-                <p className="text-sm font-bold text-brand-ink/60">De Blije Knip</p>
-              </div>
-            </div>
-
-            <figure className="mt-10">
-              <a
-                href={STORE_MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mx-auto block w-full max-w-md overflow-hidden rounded-3xl border border-brand-green/15 bg-brand-cream shadow-sm transition-shadow hover:shadow-md sm:max-w-lg"
-              >
-                <img
-                  src="/images/about/storefront.jpg"
-                  alt="De Blije Knip winkelpui in Krommenie"
-                  loading="lazy"
-                  decoding="async"
-                  className="h-auto w-full object-contain"
-                />
-              </a>
-              <figcaption className="mt-3 text-center text-sm font-semibold text-brand-ink/65">
-                Onze winkel in Krommenie — Heiligeweg 95B
-              </figcaption>
-            </figure>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function GoogleReviewsCarousel() {
   return (
     <Carousel
@@ -726,6 +872,8 @@ function GoogleReviewsCarousel() {
       eyebrow="Google-reviews"
       title="Wat klanten zeggen"
       autoScroll
+      autoScrollMode="marquee"
+      marqueeSpeed={MARQUEE_SPEED}
       accents={ACCENTS_REVIEWS}
     >
       {GOOGLE_REVIEWS.map((r) => (
@@ -745,5 +893,78 @@ function GoogleReviewsCarousel() {
         </article>
       ))}
     </Carousel>
+  );
+}
+
+/* ---------- FAQ ---------- */
+function FaqSection() {
+  const [openId, setOpenId] = useState<string | null>(FAQ_ITEMS[0]?.id ?? null);
+
+  return (
+    <section
+      id="faq"
+      className="relative scroll-mt-28 overflow-hidden px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
+    >
+      <SectionAccents items={ACCENTS_FAQ} />
+      <div className="relative z-10 mx-auto max-w-3xl">
+        <div className="mb-8 text-center sm:text-left">
+          <span className="inline-flex items-center gap-2 rounded-full bg-brand-green-soft px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-brand-green">
+            Veelgestelde vragen
+          </span>
+          <h2 className="mt-2 font-display text-3xl font-black text-brand-green sm:text-4xl">
+            Handig om te weten
+          </h2>
+        </div>
+
+        <ul className="space-y-3">
+          {FAQ_ITEMS.map(({ id, question, answer, link }) => {
+            const open = openId === id;
+            return (
+              <li key={id}>
+                <div className="overflow-hidden rounded-2xl border border-brand-green/15 bg-brand-cream/80">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    aria-controls={`faq-panel-${id}`}
+                    id={`faq-trigger-${id}`}
+                    onClick={() => setOpenId(open ? null : id)}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors hover:bg-brand-green-soft/40"
+                  >
+                    <span className="font-display text-base font-bold text-brand-green sm:text-lg">
+                      {question}
+                    </span>
+                    <ChevronDown
+                      className={`h-5 w-5 shrink-0 text-brand-green transition-transform duration-300 ${
+                        open ? "rotate-180" : ""
+                      }`}
+                      aria-hidden
+                    />
+                  </button>
+                  <div
+                    id={`faq-panel-${id}`}
+                    role="region"
+                    aria-labelledby={`faq-trigger-${id}`}
+                    hidden={!open}
+                    className="border-t border-brand-green/10 px-5 pb-4 pt-3"
+                  >
+                    <p className="text-sm font-semibold leading-relaxed text-brand-ink/80 sm:text-base">
+                      {answer}
+                    </p>
+                    {link ? (
+                      <Link
+                        to={link.to}
+                        className="mt-3 inline-flex text-sm font-bold text-brand-green underline-offset-2 hover:underline"
+                      >
+                        {link.label}
+                      </Link>
+                    ) : null}
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
   );
 }

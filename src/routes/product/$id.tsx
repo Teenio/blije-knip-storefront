@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Heart, Truck, Store, RotateCcw } from "lucide-react";
-import { Footer, Header, TopBar } from "@/components/site-chrome";
+import { Footer, Header, PaymentMethodsBadges, TopBar } from "@/components/site-chrome";
 import { StockBadge } from "@/components/stock-badge";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { CatalogStatusMessage } from "@/components/catalog-status";
@@ -35,7 +35,7 @@ function ProductPage() {
 
   if (!hasShopifyConfig() || isLoading || isError) {
     return (
-      <div className="min-h-screen bg-brand-cream text-brand-ink">
+      <div className="bg-page min-h-screen text-brand-ink">
         <TopBar />
         <Header />
         <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
@@ -52,7 +52,7 @@ function ProductPage() {
 
   if (!product) {
     return (
-      <div className="min-h-screen bg-brand-cream text-brand-ink">
+      <div className="bg-page min-h-screen text-brand-ink">
         <TopBar />
         <Header />
         <main className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
@@ -83,7 +83,7 @@ function ProductPage() {
   const saved = isFavorite(product.id);
 
   return (
-    <div className="min-h-screen bg-brand-cream text-brand-ink">
+    <div className="bg-page min-h-screen text-brand-ink">
       <TopBar />
       <Header />
 
@@ -184,6 +184,13 @@ function ProductPage() {
                 Alleen ophalen in de winkel
               </p>
             ) : null}
+
+            <PaymentMethodsBadges
+              label="Veilig betalen"
+              size="sm"
+              tone="page"
+              className="mt-5"
+            />
 
             <div className="mt-8 border-t border-brand-green/10 pt-6">
               <h2 className="font-display text-xl font-black text-brand-green sm:text-2xl">

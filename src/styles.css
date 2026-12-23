@@ -76,7 +76,7 @@
   --brand-gold: oklch(0.72 0.06 85);
   --brand-gold-soft: oklch(0.93 0.035 90);
   --brand-gold-foreground: oklch(0.28 0.04 160);
-  --brand-cream: oklch(0.975 0.012 95);
+  --brand-cream: oklch(0.975 0.018 95);
   --brand-ink: oklch(0.24 0.035 160);
 }
 
@@ -90,13 +90,27 @@ html {
   }
 
   body {
-    background-color: var(--color-brand-cream);
     color: var(--color-brand-ink);
     font-family: var(--font-sans);
+    /* Warm cream / beige wash with soft mint + gold accents */
+    background-color: oklch(0.965 0.022 95);
+    background-image:
+      radial-gradient(ellipse 85% 55% at 8% -5%, oklch(0.93 0.055 150 / 0.95), transparent 60%),
+      radial-gradient(ellipse 70% 50% at 95% 5%, oklch(0.93 0.06 85 / 0.9), transparent 55%),
+      radial-gradient(ellipse 65% 45% at 50% 105%, oklch(0.94 0.045 40 / 0.75), transparent 55%),
+      radial-gradient(ellipse 40% 35% at 75% 60%, oklch(0.95 0.035 160 / 0.45), transparent 70%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
   }
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
+  }
+}
+
+@layer utilities {
+  .bg-page {
+    background-color: transparent;
   }
 }
 

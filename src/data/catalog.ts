@@ -14,10 +14,14 @@ export type Product = {
   tag?: string;
   /** All Shopify `badge:…` labels */
   tags?: string[];
+  /** Shopify `merk:…` brand label */
+  brand?: string;
   /** Shopify Admin / Buy Button product id (numeric string) */
   shopifyProductId?: string;
   /** First available variant GID for Storefront Cart */
   variantId?: string;
+  /** Shopify product-level sellability from listing API */
+  availableForSale: boolean;
   description?: string;
   /** ISO publish timestamp from Shopify Storefront API */
   publishedAt?: string;
@@ -34,6 +38,12 @@ export const CATEGORY_OPTIONS = [
   "Houten speelgoed",
   "Knuffels",
   "Squishy",
+  "Voertuigen",
+  "Babys",
+  "Jongens",
+  "Meiden",
+  "Puzzels",
+  "Educatief",
 ] as const;
 
 export const AGE_OPTIONS = ["0+", "3+", "6+", "9+", "12+", "Volwassenen"] as const;
@@ -62,6 +72,7 @@ export type ParsedShopifyTags = {
   showHome: boolean;
   category: string;
   age: string;
+  brand?: string;
   tag?: string;
   tags: string[];
 };
@@ -93,6 +104,7 @@ export function parseShopifyTags(tags: string[]): ParsedShopifyTags {
     showHome: lower.includes("showcase:home"),
     category: tagValue(normalized, "categorie:") || "Overig",
     age: normalizeAge(tagValue(normalized, "leeftijd:")),
+    brand: tagValue(normalized, "merk:"),
     tags: badges,
     tag: badges[0],
   };
@@ -127,10 +139,12 @@ export function mapShopifyProduct(node: ShopifyProductNode): Product {
     images,
     category: parsed.category,
     age: parsed.age,
+    brand: parsed.brand,
     tag: parsed.tag,
     tags: parsed.tags.length ? parsed.tags : undefined,
     shopifyProductId: numericIdFromGid(node.id),
     variantId: variant?.id,
+    availableForSale: Boolean(node.availableForSale),
     description: node.description?.trim() || undefined,
     publishedAt: node.publishedAt || undefined,
     showAssortiment: parsed.showAssortiment,

@@ -22,6 +22,7 @@ type AssortSearch = {
   max?: number;
   sort?: SortKey;
   badge?: string;
+  merk?: string;
   q?: string;
 };
 
@@ -53,6 +54,7 @@ export const Route = createFileRoute("/assortiment")({
     const max = toNum(search.max);
     const sort = search.sort as SortKey;
     const badge = toBadge(search.badge);
+    const merk = toBadge(search.merk);
     const q = toBadge(search.q); // trim non-empty string
     if (categorie.length) out.categorie = categorie;
     if (leeftijd.length) out.leeftijd = leeftijd;
@@ -60,6 +62,7 @@ export const Route = createFileRoute("/assortiment")({
     if (max !== undefined) out.max = max;
     if (SORT_KEYS.includes(sort) && sort !== "relevantie") out.sort = sort;
     if (badge) out.badge = badge;
+    if (merk) out.merk = merk;
     if (q) out.q = q;
     return out;
   },
@@ -75,6 +78,7 @@ function AssortimentPage() {
   const leeftijd = search.leeftijd ?? [];
   const sort = search.sort ?? "relevantie";
   const badge = search.badge;
+  const merk = search.merk;
   const q = search.q?.trim() ?? "";
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -86,10 +90,36 @@ function AssortimentPage() {
     navigate({ search: (prev) => ({ ...prev, ...patch }) });
   };
 
+  const toggleCategory = (value: string) => {
+    const next = categorie.includes(value)
+      ? categorie.filter((v) => v !== value)
+      : [...categorie, value];
+    // Clear sticky badge/sort so browsing categories shows the full category set.
+    setSearch({
+      categorie: next.length ? next : undefined,
+      badge: undefined,
+      merk: undefined,
+      sort: undefined,
+    });
+  };
+
   const toggleValue = (key: "categorie" | "leeftijd", value: string) => {
-    const current = (key === "categorie" ? categorie : leeftijd) as string[];
-    const next = current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
-    setSearch({ [key]: next.length ? next : undefined } as Partial<AssortSearch>);
+    if (key === "categorie") {
+      toggleCategory(value);
+      return;
+    }
+    const next = leeftijd.includes(value)
+      ? leeftijd.filter((v) => v !== value)
+      : [...leeftijd, value];
+    setSearch({ leeftijd: next.length ? next : undefined });
+  };
+
+  const clearBadgeFilter = () => {
+    setSearch({ badge: undefined, sort: undefined });
+  };
+
+  const clearMerkFilter = () => {
+    setSearch({ merk: undefined });
   };
 
   const applyPrice = () => {
@@ -111,11 +141,25 @@ function AssortimentPage() {
     });
   }, [catalog, badge]);
 
+  const merkFiltered = useMemo(() => {
+    if (!merk) return badgeFiltered;
+    const needle = merk.toLowerCase();
+    return badgeFiltered.filter((p) => p.brand?.toLowerCase() === needle);
+  }, [badgeFiltered, merk]);
+
   const queryFiltered = useMemo(() => {
-    if (!q) return badgeFiltered;
+    if (!q) return merkFiltered;
     const needle = q.toLowerCase();
-    return badgeFiltered.filter((p) => p.name.toLowerCase().includes(needle));
-  }, [badgeFiltered, q]);
+    return merkFiltered.filter((p) => p.name.toLowerCase().includes(needle));
+  }, [merkFiltered, q]);
+
+  const brandOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of catalog) {
+      if (p.brand?.trim()) set.add(p.brand.trim());
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "nl"));
+  }, [catalog]);
 
   // Products passing every filter EXCEPT age (used for live age counts).
   const preAge = useMemo(
@@ -143,19 +187,20 @@ function AssortimentPage() {
     leeftijd.length +
     (search.min != null || search.max != null ? 1 : 0) +
     (badge ? 1 : 0) +
+    (merk ? 1 : 0) +
     (q ? 1 : 0);
 
   // Reset to first page whenever the result set changes.
   useEffect(() => {
     setPage(1);
-  }, [filtered.length, sort, badge, q]);
+  }, [filtered.length, sort, badge, merk, q]);
 
   // Smooth land at top when opening/changing filtered assortiment views.
   const categorieKey = categorie.join("\0");
   const leeftijdKey = leeftijd.join("\0");
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [badge, sort, q, categorieKey, leeftijdKey, search.min, search.max]);
+  }, [badge, merk, sort, q, categorieKey, leeftijdKey, search.min, search.max]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -164,16 +209,20 @@ function AssortimentPage() {
   const heading =
     q
       ? `Zoekresultaten`
-      : badge
-        ? badge
-        : categorie.length === 1
-          ? categorie[0]
-          : "Alle producten";
+      : merk
+        ? merk
+        : categorie.length
+          ? categorie.join(" · ")
+          : badge
+            ? badge
+            : "Alle producten";
 
   const sidebar = (
     <FilterSidebar
       categorie={categorie}
       leeftijd={leeftijd}
+      brandOptions={brandOptions}
+      merk={merk}
       ageCounts={ageCounts}
       minInput={minInput}
       maxInput={maxInput}
@@ -181,13 +230,20 @@ function AssortimentPage() {
       onMaxChange={setMaxInput}
       onApplyPrice={applyPrice}
       onToggle={toggleValue}
+      onSelectMerk={(value) =>
+        setSearch({
+          merk: value,
+          badge: undefined,
+          sort: undefined,
+        })
+      }
       onClear={clearAll}
       activeCount={activeCount}
     />
   );
 
   return (
-    <div className="min-h-screen bg-brand-cream text-brand-ink">
+    <div className="bg-page min-h-screen text-brand-ink">
       <TopBar />
       <Header />
 
@@ -235,6 +291,50 @@ function AssortimentPage() {
                     </button>
                   </p>
                 ) : null}
+                {badge ? (
+                  <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-ink/70">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-gold-soft px-3 py-1 text-brand-gold-foreground">
+                      Filter: {badge}
+                      <button
+                        type="button"
+                        aria-label={`Verwijder filter ${badge}`}
+                        onClick={clearBadgeFilter}
+                        className="grid h-5 w-5 place-items-center rounded-full text-brand-gold-foreground/80 transition-colors hover:bg-brand-gold/30 hover:text-brand-gold-foreground"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearBadgeFilter}
+                      className="text-xs font-bold text-brand-green underline-offset-2 hover:underline"
+                    >
+                      Wissen
+                    </button>
+                  </p>
+                ) : null}
+                {merk ? (
+                  <p className="mt-2 inline-flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-ink/70">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-green-soft px-3 py-1 text-brand-green">
+                      Merk: {merk}
+                      <button
+                        type="button"
+                        aria-label={`Verwijder merkfilter ${merk}`}
+                        onClick={clearMerkFilter}
+                        className="grid h-5 w-5 place-items-center rounded-full text-brand-green/80 transition-colors hover:bg-brand-green/15 hover:text-brand-green"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearMerkFilter}
+                      className="text-xs font-bold text-brand-green underline-offset-2 hover:underline"
+                    >
+                      Wissen
+                    </button>
+                  </p>
+                ) : null}
               </div>
               <div className="flex items-center gap-3">
                 <button
@@ -271,7 +371,7 @@ function AssortimentPage() {
               </div>
             </div>
 
-            {/* Category pills */}
+            {/* Category pills — multi-select; clears sticky badge when browsing */}
             <div className="mt-5 flex flex-wrap gap-2">
               <PillButton
                 active={categorie.length === 0}
@@ -282,8 +382,8 @@ function AssortimentPage() {
               {CATEGORY_OPTIONS.map((cat) => (
                 <PillButton
                   key={cat}
-                  active={categorie.length === 1 && categorie[0] === cat}
-                  onClick={() => setSearch({ categorie: [cat] })}
+                  active={categorie.includes(cat)}
+                  onClick={() => toggleCategory(cat)}
                 >
                   {cat}
                 </PillButton>
@@ -389,6 +489,8 @@ function filterProducts(
 function FilterSidebar({
   categorie,
   leeftijd,
+  brandOptions,
+  merk,
   ageCounts,
   minInput,
   maxInput,
@@ -396,11 +498,14 @@ function FilterSidebar({
   onMaxChange,
   onApplyPrice,
   onToggle,
+  onSelectMerk,
   onClear,
   activeCount,
 }: {
   categorie: string[];
   leeftijd: string[];
+  brandOptions: string[];
+  merk?: string;
   ageCounts: Record<string, number>;
   minInput: string;
   maxInput: string;
@@ -408,6 +513,7 @@ function FilterSidebar({
   onMaxChange: (v: string) => void;
   onApplyPrice: () => void;
   onToggle: (key: "categorie" | "leeftijd", value: string) => void;
+  onSelectMerk: (value: string | undefined) => void;
   onClear: () => void;
   activeCount: number;
 }) {
@@ -454,6 +560,33 @@ function FilterSidebar({
           ))}
         </ul>
       </FilterBlock>
+
+      {brandOptions.length > 0 ? (
+        <FilterBlock title="Merk">
+          <ul className="space-y-2">
+            <li>
+              <CheckRow
+                label="Alle merken"
+                checked={!merk}
+                onChange={() => onSelectMerk(undefined)}
+              />
+            </li>
+            {brandOptions.map((brand) => (
+              <li key={brand}>
+                <CheckRow
+                  label={brand}
+                  checked={merk?.toLowerCase() === brand.toLowerCase()}
+                  onChange={() =>
+                    onSelectMerk(
+                      merk?.toLowerCase() === brand.toLowerCase() ? undefined : brand,
+                    )
+                  }
+                />
+              </li>
+            ))}
+          </ul>
+        </FilterBlock>
+      ) : null}
 
       {/* Age */}
       <FilterBlock title="Leeftijd">
