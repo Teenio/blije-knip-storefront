@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -16,21 +16,23 @@ import { FavoritesProvider } from "../lib/favorites";
 import { CartDrawer } from "../components/cart-drawer";
 import { FavoritesDrawer } from "../components/favorites-drawer";
 
+const COOKIE_NOTICE_KEY = "blijeknip-cookie-notice";
+
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">Pagina niet gevonden</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          Deze pagina bestaat niet of is verplaatst.
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            Terug naar home
           </Link>
         </div>
       </div>
@@ -49,10 +51,10 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          Deze pagina kon niet laden
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          Er ging iets mis. Probeer het opnieuw of ga terug naar home.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button
@@ -62,13 +64,13 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            Opnieuw proberen
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            Terug naar home
           </a>
         </div>
       </div>
@@ -119,7 +121,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="nl">
       <head>
         <HeadContent />
       </head>
@@ -142,8 +144,55 @@ function RootComponent() {
           <Outlet />
           <CartDrawer />
           <FavoritesDrawer />
+          <CookieNotice />
         </FavoritesProvider>
       </CartProvider>
     </QueryClientProvider>
+  );
+}
+
+function CookieNotice() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    try {
+      setVisible(window.localStorage.getItem(COOKIE_NOTICE_KEY) !== "1");
+    } catch {
+      setVisible(true);
+    }
+  }, []);
+
+  if (!visible) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-label="Cookiemelding"
+      className="fixed inset-x-0 bottom-0 z-[80] border-t border-brand-green/15 bg-brand-cream/95 px-4 py-3 shadow-[0_-8px_30px_-18px_rgba(42,74,52,0.45)] backdrop-blur-sm sm:px-6"
+    >
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm font-semibold text-brand-ink">
+          Deze website gebruikt alleen noodzakelijke cookies.{" "}
+          <Link to="/privacy" className="font-bold text-brand-green underline-offset-2 hover:underline">
+            Lees het privacybeleid
+          </Link>
+          .
+        </p>
+        <button
+          type="button"
+          className="inline-flex shrink-0 items-center justify-center rounded-full bg-brand-green px-4 py-2 text-sm font-bold text-brand-cream transition-colors hover:bg-brand-green-deep"
+          onClick={() => {
+            try {
+              window.localStorage.setItem(COOKIE_NOTICE_KEY, "1");
+            } catch {
+              /* ignore private-mode storage failures */
+            }
+            setVisible(false);
+          }}
+        >
+          Begrepen
+        </button>
+      </div>
+    </div>
   );
 }

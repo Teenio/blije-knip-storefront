@@ -1,12 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, SlidersHorizontal, X, RotateCcw } from "lucide-react";
-import { Footer, Header, TopBar } from "@/components/site-chrome";
+import { Footer, Header } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { CatalogStatusMessage } from "@/components/catalog-status";
 import {
   AGE_OPTIONS,
   CATEGORY_OPTIONS,
+  categoryLabel,
   SORT_OPTIONS,
   sortProducts,
   type Product,
@@ -212,7 +213,7 @@ function AssortimentPage() {
       : merk
         ? merk
         : categorie.length
-          ? categorie.join(" · ")
+          ? categorie.map(categoryLabel).join(" · ")
           : badge
             ? badge
             : "Alle producten";
@@ -244,7 +245,6 @@ function AssortimentPage() {
 
   return (
     <div className="bg-page min-h-screen text-brand-ink">
-      <TopBar />
       <Header />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -258,7 +258,7 @@ function AssortimentPage() {
           {categorie.length === 1 && (
             <>
               <ChevronRight className="h-3.5 w-3.5" />
-              <span className="text-brand-green">{categorie[0]}</span>
+              <span className="text-brand-green">{categoryLabel(categorie[0])}</span>
             </>
           )}
         </nav>
@@ -385,7 +385,7 @@ function AssortimentPage() {
                   active={categorie.includes(cat)}
                   onClick={() => toggleCategory(cat)}
                 >
-                  {cat}
+                  {categoryLabel(cat)}
                 </PillButton>
               ))}
             </div>
@@ -552,7 +552,7 @@ function FilterSidebar({
           {CATEGORY_OPTIONS.map((cat) => (
             <li key={cat}>
               <CheckRow
-                label={cat}
+                label={categoryLabel(cat)}
                 checked={categorie.includes(cat)}
                 onChange={() => onToggle("categorie", cat)}
               />

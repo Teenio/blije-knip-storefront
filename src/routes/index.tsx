@@ -12,7 +12,6 @@ import {
 } from "react";
 import {
   Sparkles,
-  ArrowRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -31,11 +30,12 @@ import {
   GraduationCap,
   type LucideIcon,
 } from "lucide-react";
-import { Footer, Header, TopBar } from "@/components/site-chrome";
+import { Footer, Header } from "@/components/site-chrome";
 import { ProductCard } from "@/components/product-card";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import {
   CATEGORY_OPTIONS,
+  categoryLabel,
   productBadges,
   type Product,
 } from "@/data/catalog";
@@ -62,7 +62,6 @@ function Index() {
 
   return (
     <div id="home" className="bg-page min-h-screen text-brand-ink">
-      <TopBar />
       <Header />
       <main>
         <HeroBanner />
@@ -84,25 +83,65 @@ const HERO_SLIDES = [
   {
     id: "speelgoed",
     image: "/images/hero-banner.jpg",
-    imagePosition: "object-[72%_center] lg:object-[68%_center]",
-    mobileImagePosition: "object-[70%_center]",
+    mobileImage: "/images/hero-banner-mobile.jpg",
+    imagePosition: "object-center",
+    mobileImagePosition: "object-center",
     headline: "Spelen, ontdekken en genieten!",
     support: "Bij De Blije Knip vind je altijd iets leuks!",
     /** Soft illustrated scene can float; photos stay sharp without it */
-    floatScene: true,
-    busyPhoto: false,
+    floatScene: false,
+    busyPhoto: true,
+    goldOverlay: true,
   },
   {
     id: "prijzen",
     image: "/images/hero-banner-prijzen.jpg",
+    mobileImage: "/images/hero-banner-prijzen-mobile.jpg",
     imagePosition: "object-center",
     mobileImagePosition: "object-center",
     headline: "Altijd scherp geprijsd",
     support: "Voor jong én oud — speelgoed voor kids én leuks voor volwassenen",
     floatScene: false,
-    busyPhoto: true,
+    busyPhoto: false,
+    goldOverlay: false,
   },
 ] as const;
+
+const HERO_PRODUCT_HANDLE = "woody-speelstad-blokken-etc-in-ton";
+const heroLinkClass =
+  "relative flex flex-col sm:block sm:min-h-[32rem] lg:min-h-[min(72vh,38rem)]";
+
+function HeroSlideLink({
+  slide,
+  children,
+}: {
+  slide: (typeof HERO_SLIDES)[number];
+  children: ReactNode;
+}) {
+  if (slide.goldOverlay) {
+    return (
+      <Link
+        to="/assortiment"
+        search={{ categorie: ["Bordspellen"] }}
+        aria-label={slide.headline}
+        className={heroLinkClass}
+      >
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <Link
+      to="/product/$id"
+      params={{ id: HERO_PRODUCT_HANDLE }}
+      aria-label={slide.headline}
+      className={heroLinkClass}
+    >
+      {children}
+    </Link>
+  );
+}
 
 const HERO_AUTO_MS = 6000;
 
@@ -137,12 +176,15 @@ function HeroBanner() {
       <SectionAccents items={ACCENTS_HERO_SHELL} />
       <div className="relative z-10 mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <div
-          className="relative flex flex-col overflow-hidden rounded-[2.25rem] bg-brand-cream shadow-[0_18px_50px_-28px_rgba(42,74,52,0.35)] ring-1 ring-brand-gold/25 sm:min-h-[32rem] sm:block lg:min-h-[min(72vh,38rem)]"
+          className={`relative flex flex-col overflow-hidden rounded-[2.25rem] shadow-[0_18px_50px_-28px_rgba(42,74,52,0.35)] ring-1 ring-brand-gold/25 sm:min-h-[32rem] sm:block lg:min-h-[min(72vh,38rem)] ${
+            slide.goldOverlay ? "bg-[#120e0a]" : "bg-brand-cream"
+          }`}
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onPointerDown={() => setPaused(true)}
           onPointerUp={() => setPaused(false)}
         >
+          <HeroSlideLink slide={slide}>
           {/* Desktop scenes */}
           {HERO_SLIDES.map((s, i) => (
             <img
@@ -157,10 +199,14 @@ function HeroBanner() {
           ))}
           <span className="sr-only">Speelgoed van De Blije Knip</span>
 
-          {/* Soft left cream veil — blends like original bunny hero */}
+          {/* Soft left veil — dark for the gold Hitster photo, cream for the second slide */}
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 hidden bg-gradient-to-r from-brand-cream/55 via-brand-cream/15 to-transparent via-35% sm:block"
+            className={`pointer-events-none absolute inset-0 hidden sm:block ${
+              slide.goldOverlay
+                ? "bg-gradient-to-r from-black/75 via-black/40 to-transparent via-40%"
+                : "bg-gradient-to-r from-brand-cream/55 via-brand-cream/15 to-transparent via-35%"
+            }`}
           />
 
           {/* Accents — mostly desktop / non-colliding */}
@@ -205,7 +251,7 @@ function HeroBanner() {
             className="pointer-events-none absolute right-[22%] top-[42%] z-20 hidden h-4 w-4 text-brand-gold/40 motion-safe:animate-pulse motion-safe:[animation-delay:700ms] md:block"
           />
 
-          {/* Copy + CTA — open overlay like original bunny hero */}
+          {/* Copy — open overlay like original bunny hero */}
           <div
             key={slide.id}
             className="relative z-10 flex flex-col items-center px-5 pb-5 pt-6 text-center motion-safe:animate-[heroRise_0.55s_ease-out] sm:absolute sm:inset-0 sm:h-full sm:min-h-[32rem] sm:max-w-xl sm:items-start sm:justify-center sm:px-10 sm:pb-10 sm:pt-10 sm:text-left lg:min-h-[min(72vh,38rem)] lg:max-w-2xl lg:px-14 lg:py-16"
@@ -215,28 +261,27 @@ function HeroBanner() {
               className="mb-2 h-4 w-4 fill-current text-brand-gold/55 motion-safe:animate-[heroHeartFloat_2.8s_ease-in-out_infinite] sm:hidden"
             />
             <h1
-              className={`font-hero text-[2.15rem] font-bold leading-[1.08] text-brand-green sm:text-6xl lg:text-7xl xl:text-8xl ${
-                slide.busyPhoto ? "drop-shadow-[0_2px_12px_rgba(250,247,240,0.9)]" : ""
+              className={`font-hero text-[2.15rem] font-bold leading-[1.08] sm:text-6xl lg:text-7xl xl:text-8xl ${
+                slide.goldOverlay
+                  ? "text-[#f3d57a] drop-shadow-[0_2px_14px_rgba(0,0,0,0.75)]"
+                  : `text-brand-green ${
+                      slide.busyPhoto ? "drop-shadow-[0_2px_12px_rgba(250,247,240,0.9)]" : ""
+                    }`
               }`}
             >
               {slide.headline}
             </h1>
             <p
-              className={`mx-auto mt-3 max-w-sm text-sm font-semibold text-brand-ink sm:mx-0 sm:mt-5 sm:max-w-md sm:text-xl ${
-                slide.busyPhoto ? "drop-shadow-[0_1px_8px_rgba(250,247,240,0.95)]" : ""
+              className={`mx-auto mt-3 max-w-sm text-sm font-semibold sm:mx-0 sm:mt-5 sm:max-w-md sm:text-xl ${
+                slide.goldOverlay
+                  ? "text-brand-cream drop-shadow-[0_1px_10px_rgba(0,0,0,0.7)]"
+                  : `text-brand-ink ${
+                      slide.busyPhoto ? "drop-shadow-[0_1px_8px_rgba(250,247,240,0.95)]" : ""
+                    }`
               }`}
             >
               {slide.support}
             </p>
-            <div className="mt-5 flex w-full justify-center sm:mt-9 sm:justify-start">
-              <Link
-                to="/assortiment"
-                className="group inline-flex w-full max-w-xs items-center justify-center gap-2 rounded-full bg-brand-green px-7 py-3.5 text-base font-bold text-brand-cream shadow-[0_12px_28px_-8px_rgba(42,74,52,0.55)] transition-all hover:-translate-y-0.5 hover:bg-brand-green-deep hover:shadow-[0_16px_34px_-8px_rgba(42,74,52,0.6)] active:translate-y-0 sm:w-auto sm:px-9 sm:py-4"
-              >
-                Shop nu
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-              </Link>
-            </div>
           </div>
 
           {/* Mobile image band */}
@@ -244,7 +289,7 @@ function HeroBanner() {
             {HERO_SLIDES.map((s, i) => (
               <img
                 key={s.id}
-                src={s.image}
+                src={s.mobileImage}
                 alt=""
                 aria-hidden
                 className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${s.mobileImagePosition} ${
@@ -261,6 +306,7 @@ function HeroBanner() {
               className="pointer-events-none absolute right-[12%] top-[18%] h-3.5 w-3.5 text-brand-gold/45 motion-safe:animate-pulse"
             />
           </div>
+          </HeroSlideLink>
 
           {/* Controls */}
           <div className="absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 sm:bottom-6 sm:left-auto sm:right-6 sm:translate-x-0">
@@ -547,7 +593,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
 };
 
 const CATEGORY_IMAGES: Record<string, string> = {
-  Bordspellen: "/images/categories/bordspellen.webp",
+  Bordspellen: "/images/categories/bordspellen.jpg",
   Poppen: "/images/categories/poppen.jpg",
   Knutsel: "/images/categories/knutsel.jpg",
   "Houten speelgoed": "/images/categories/houten-speelgoed.jpg",
@@ -575,11 +621,11 @@ const CATEGORIES: CategoryTile[] = [
     badge: "Nieuw",
     image: "/images/categories/nieuw.jpg",
   },
-  ...CATEGORY_OPTIONS.map((title) => ({
-    icon: CATEGORY_ICONS[title] ?? Tag,
-    title,
-    param: title,
-    image: CATEGORY_IMAGES[title],
+  ...CATEGORY_OPTIONS.map((param) => ({
+    icon: CATEGORY_ICONS[param] ?? Tag,
+    title: categoryLabel(param),
+    param,
+    image: CATEGORY_IMAGES[param],
   })),
 ];
 
@@ -785,13 +831,13 @@ function RecommendedForYou() {
 /* ---------- Brands showcase ---------- */
 const BRANDS = [
   { name: "SES Creative", image: "/images/brands/ses-creative.jpg" },
-  { name: "Jumbo", image: "/images/brands/jumbo.jpg" },
-  { name: "Disney", image: "/images/brands/disney.jpg" },
-  { name: "Totum", image: "/images/brands/totum.jpg" },
+  { name: "Jumbo", image: "/images/brands/jumbo.png" },
+  { name: "Disney", image: "/images/brands/disney.png" },
+  { name: "Totum", image: "/images/brands/totum.png" },
   { name: "BLDR", image: "/images/brands/bldr.png" },
   { name: "Woodyland", image: "/images/brands/woodyland.png" },
-  { name: "Toi-Toys", image: "/images/brands/toi-toys.jpg" },
-  { name: "Squishmallows", image: "/images/brands/squishmallows.jpg" },
+  { name: "Toi-Toys", image: "/images/brands/toi-toys.png" },
+  { name: "Squishmallows", image: "/images/brands/squishmallows.png" },
   { name: "Craft Blocks", image: "/images/brands/craft-blocks.webp" },
 ] as const;
 
@@ -810,20 +856,16 @@ function BrandsCarousel() {
           key={name}
           to="/assortiment"
           search={{ merk: name }}
-          className="flex w-36 shrink-0 snap-start flex-col overflow-hidden rounded-3xl border-2 border-brand-green/10 bg-white shadow-sm transition-transform duration-300 hover:-translate-y-1 hover:border-brand-gold sm:w-40"
+          aria-label={name}
+          className="flex h-24 w-36 shrink-0 snap-start items-center justify-center transition-transform duration-300 hover:-translate-y-1 sm:h-28 sm:w-44"
         >
-          <div className="flex aspect-[3/4] items-center justify-center bg-brand-cream/60 p-5">
-            <img
-              src={image}
-              alt={name}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-contain object-center"
-            />
-          </div>
-          <p className="border-t border-brand-green/10 px-3 py-2.5 text-center text-xs font-bold text-brand-ink/70 sm:text-sm">
-            {name}
-          </p>
+          <img
+            src={image}
+            alt={name}
+            loading="lazy"
+            decoding="async"
+            className="max-h-full max-w-full object-contain object-center"
+          />
         </Link>
       ))}
     </Carousel>
@@ -888,7 +930,7 @@ function GoogleReviewsCarousel() {
           <p className="mt-4 text-sm font-bold text-brand-green">{r.name}</p>
           <p className="mt-0.5 flex items-center gap-1 text-xs font-semibold text-brand-ink/45">
             <BadgeCheck className="h-3.5 w-3.5 text-brand-green" aria-label="Google-review" />
-            Google · {r.when}
+            Google-review
           </p>
         </article>
       ))}

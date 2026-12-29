@@ -46,6 +46,11 @@ export const CATEGORY_OPTIONS = [
   "Educatief",
 ] as const;
 
+/** Visible category name. Shopify tags and URLs keep the raw value, such as Babys. */
+export function categoryLabel(category: string): string {
+  return category === "Babys" ? "Baby's" : category;
+}
+
 export const AGE_OPTIONS = ["0+", "3+", "6+", "9+", "12+", "Volwassenen"] as const;
 
 /** Previous `leeftijd:` values still map onto the plus labels. */

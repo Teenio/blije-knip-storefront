@@ -1,13 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Heart, Truck, Store, RotateCcw } from "lucide-react";
-import { Footer, Header, PaymentMethodsBadges, TopBar } from "@/components/site-chrome";
+import { Footer, Header, PaymentMethodsBadges } from "@/components/site-chrome";
 import { StockBadge } from "@/components/stock-badge";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import { CatalogStatusMessage } from "@/components/catalog-status";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductReviews } from "@/components/product-reviews";
 import { ProductCard } from "@/components/product-card";
-import { formatPrice, getSimilarProducts, isStoreExclusiveProduct, productBadges, type Product } from "@/data/catalog";
+import { categoryLabel, formatPrice, getSimilarProducts, isStoreExclusiveProduct, productBadges, type Product } from "@/data/catalog";
 import { useShopifyProductByHandle, useShopifyProducts } from "@/hooks/use-shopify-products";
 import { hasShopifyConfig } from "@/lib/shopify";
 import { FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
@@ -36,7 +36,6 @@ function ProductPage() {
   if (!hasShopifyConfig() || isLoading || isError) {
     return (
       <div className="bg-page min-h-screen text-brand-ink">
-        <TopBar />
         <Header />
         <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
           <CatalogStatusMessage
@@ -53,7 +52,6 @@ function ProductPage() {
   if (!product) {
     return (
       <div className="bg-page min-h-screen text-brand-ink">
-        <TopBar />
         <Header />
         <main className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
           <h1 className="font-display text-3xl font-black text-brand-green">
@@ -84,7 +82,6 @@ function ProductPage() {
 
   return (
     <div className="bg-page min-h-screen text-brand-ink">
-      <TopBar />
       <Header />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -117,7 +114,7 @@ function ProductPage() {
               {product.name}
             </h1>
             <p className="mt-2 text-sm font-semibold text-brand-ink/55">
-              {product.category}
+              {categoryLabel(product.category)}
               {product.age ? ` · ${product.age}` : null}
             </p>
 

@@ -10,14 +10,20 @@ import {
   Search,
   Heart,
   ShoppingBasket,
-  Truck,
-  Store,
-  BadgeCheck,
+  Menu,
 } from "lucide-react";
-import { formatPrice } from "@/data/catalog";
+import { CATEGORY_OPTIONS, categoryLabel, formatPrice } from "@/data/catalog";
+import { subscribeToNewsletter } from "@/lib/shopify";
 import { useShopifyShowcase } from "@/hooks/use-shopify-products";
 import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
 import { useFavorites } from "@/lib/favorites";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 
 export const STORE_MAPS_URL =
   "https://www.google.com/maps/dir/?api=1&destination=Heiligeweg+95B,+1561+DG+Krommenie";
@@ -33,32 +39,63 @@ type NavItem =
   | { label: string; kind: "external"; href: string };
 
 export const NAV: NavItem[] = [
-  { label: "Categorieën", kind: "route", to: "/assortiment", search: {} },
+  { label: "Alle producten", kind: "route", to: "/assortiment", search: {} },
   { label: "Nieuw", kind: "route", to: "/assortiment", search: { badge: "Nieuw", sort: "nieuw" } },
   { label: "Over ons", kind: "route", to: "/over-ons" },
 ];
 
-const navLinkClass =
-  "rounded-full px-4 py-1.5 text-sm font-bold text-brand-ink/80 transition-colors hover:bg-brand-green-soft hover:text-brand-green";
+const MENU_CATEGORIES = [
+  { label: "Actie", search: { badge: "Actie" } },
+  ...CATEGORY_OPTIONS.map((value) => ({
+    label: categoryLabel(value),
+    search: { categorie: [value] },
+  })),
+] as const;
+
+const menuLinkClass =
+  "block px-5 py-3 text-sm font-semibold text-brand-cream transition-colors hover:bg-brand-green-deep";
+
+const TRUST_MESSAGES = [
+  `Bestelling boven €${FREE_SHIPPING_THRESHOLD} gratis verzending`,
+  "Veilig betalen met Klarna",
+  "Gratis ophalen in de winkel",
+  "Wekelijks nieuw & unieke items",
+] as const;
+
+const TRUST_INTERVAL_MS = 3200;
 
 function scrollToSectionId(id: string) {
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function NavLink({ item, className }: { item: NavItem; className: string }) {
+function NavLink({
+  item,
+  className,
+  onNavigate,
+}: {
+  item: NavItem;
+  className: string;
+  onNavigate?: () => void;
+}) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   if (item.kind === "route") {
     return (
-      <Link to={item.to} search={item.search ?? {}} className={className}>
+      <Link to={item.to} search={item.search ?? {}} className={className} onClick={onNavigate}>
         {item.label}
       </Link>
     );
   }
   if (item.kind === "external") {
     return (
-      <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
+      <a
+        href={item.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        onClick={onNavigate}
+      >
         {item.label}
       </a>
     );
@@ -69,6 +106,7 @@ function NavLink({ item, className }: { item: NavItem; className: string }) {
       className={className}
       onClick={(e) => {
         e.preventDefault();
+        onNavigate?.();
         if (pathname === "/") {
           scrollToSectionId(item.hash);
           window.history.replaceState(null, "", `/#${item.hash}`);
@@ -82,24 +120,44 @@ function NavLink({ item, className }: { item: NavItem; className: string }) {
   );
 }
 
-export function TopBar() {
-  const items = [
-    { Icon: Truck, text: `Bestelling boven €${FREE_SHIPPING_THRESHOLD} gratis verzending` },
-    { Icon: Store, text: "Gratis ophalen in de winkel" },
-    { Icon: BadgeCheck, text: "Wekelijks nieuw & unieke items" },
-  ];
+function TrustBanner() {
+  const [index, setIndex] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduceMotion(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setIndex(0);
+      return;
+    }
+    const id = window.setInterval(() => {
+      setIndex((i) => (i + 1) % TRUST_MESSAGES.length);
+    }, TRUST_INTERVAL_MS);
+    return () => window.clearInterval(id);
+  }, [reduceMotion]);
+
+  const message = TRUST_MESSAGES[index] ?? TRUST_MESSAGES[0];
+
   return (
-    <div className="hidden bg-brand-green-deep text-brand-cream md:block">
-      <div className="mx-auto flex max-w-7xl items-center px-6 py-2 text-xs font-semibold lg:px-8">
-        <ul className="flex w-full items-center justify-between gap-4">
-          {items.map(({ Icon, text }) => (
-            <li key={text} className="flex items-center gap-2">
-              <Icon className="h-3.5 w-3.5 animate-bounce text-brand-gold [animation-duration:2s]" />
-              <span className="text-brand-cream/85">{text}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+    <div
+      className="mt-2.5 overflow-hidden rounded-full bg-brand-green-deep px-3 py-2 text-center sm:mt-3"
+      aria-live="polite"
+    >
+      <p
+        key={message}
+        className={`text-xs font-bold text-brand-cream sm:text-sm ${
+          reduceMotion ? "" : "motion-safe:animate-[trustBannerIn_0.45s_ease-out]"
+        }`}
+      >
+        {message}
+      </p>
     </div>
   );
 }
@@ -107,6 +165,7 @@ export function TopBar() {
 export function Header() {
   const [query, setQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const { open: openCart, itemCount } = useCart();
   const { open: openFavorites, count: favoriteCount } = useFavorites();
@@ -164,8 +223,63 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-brand-green/10 bg-brand-cream/90 backdrop-blur">
       <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6 sm:py-3 lg:px-8">
-        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
-          <Link to="/" className="flex min-w-0 items-center">
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3">
+          <div className="flex items-center justify-start">
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+              <button
+                type="button"
+                aria-label="Menu"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+                className="grid h-9 w-9 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft sm:h-10 sm:w-10"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <SheetContent
+                side="left"
+                className="w-[min(20rem,88vw)] overflow-y-auto border-brand-green-deep bg-brand-green p-0 text-brand-cream sm:max-w-sm [&>button]:text-brand-cream [&>button]:opacity-100 [&>button]:ring-offset-brand-green [&>button]:hover:opacity-80"
+              >
+                <SheetHeader className="border-b border-brand-cream/20 px-5 py-5 pr-12 text-left">
+                  <SheetTitle className="font-display text-xl font-black text-brand-cream">
+                    Menu
+                  </SheetTitle>
+                  <SheetDescription className="sr-only">
+                    Categorieën en pagina’s van De Blije Knip
+                  </SheetDescription>
+                </SheetHeader>
+                <nav className="flex flex-col divide-y divide-brand-cream/15" aria-label="Hoofdmenu">
+                  {NAV.map((item) => (
+                    <NavLink
+                      key={item.label}
+                      item={item}
+                      className={menuLinkClass}
+                      onNavigate={() => setMenuOpen(false)}
+                    />
+                  ))}
+                </nav>
+                <div className="border-t border-brand-cream/25">
+                  <p className="px-5 pb-2 pt-4 text-xs font-black uppercase tracking-wider text-brand-gold">
+                    Categorieën
+                  </p>
+                  <nav className="flex flex-col divide-y divide-brand-cream/15" aria-label="Categorieën">
+                    {MENU_CATEGORIES.map((item) => (
+                      <Link
+                        key={item.label}
+                        to="/assortiment"
+                        search={item.search}
+                        className={menuLinkClass}
+                        onClick={() => setMenuOpen(false)}
+                      >
+                        {item.label}
+                      </Link>
+                    ))}
+                  </nav>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+
+          <Link to="/" className="flex items-center justify-center">
             <img
               src="/images/logo-de-blije-knip.png"
               alt="De Blije Knip"
@@ -173,14 +287,33 @@ export function Header() {
             />
           </Link>
 
-          {/* Search bar */}
-          <div
-            ref={searchWrapRef}
-            className="relative col-span-2 order-3 md:order-none md:col-span-1"
-          >
+          <div className="flex items-center justify-end gap-2">
+            <IconBtn
+              label="Favorieten"
+              badge={
+                favoriteCount > 0
+                  ? String(favoriteCount > 99 ? "99+" : favoriteCount)
+                  : undefined
+              }
+              onClick={openFavorites}
+            >
+              <Heart className={`h-5 w-5 ${favoriteCount > 0 ? "fill-current" : ""}`} />
+            </IconBtn>
+            <IconBtn
+              label="Winkelmand"
+              badge={itemCount > 0 ? String(itemCount > 99 ? "99+" : itemCount) : undefined}
+              onClick={openCart}
+            >
+              <ShoppingBasket className="h-5 w-5" />
+            </IconBtn>
+          </div>
+        </div>
+
+        {/* Search bar */}
+        <div ref={searchWrapRef} className="relative mt-2 sm:mt-3">
             <form
               onSubmit={submitSearch}
-              className="flex items-center gap-2 rounded-full border-2 border-brand-green bg-brand-cream px-3 py-2 shadow-[0_4px_0_-1px_var(--brand-green-deep)] focus-within:ring-2 focus-within:ring-brand-gold sm:px-4 sm:py-2.5 md:mx-6"
+              className="flex items-center gap-2 rounded-full border-2 border-brand-green bg-brand-cream px-3 py-2 shadow-[0_4px_0_-1px_var(--brand-green-deep)] focus-within:ring-2 focus-within:ring-brand-gold sm:px-4 sm:py-2.5"
             >
               <Search className="h-4 w-4 shrink-0 text-brand-green" aria-hidden />
               <input
@@ -213,7 +346,7 @@ export function Header() {
               <div
                 id="search-suggestions"
                 role="listbox"
-                className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-2xl border border-brand-green/15 bg-brand-cream shadow-lg md:left-6 md:right-6"
+                className="absolute left-0 right-0 z-50 mt-2 overflow-hidden rounded-2xl border border-brand-green/15 bg-brand-cream shadow-lg"
               >
                 {suggestions.length === 0 ? (
                   <p className="px-4 py-3 text-sm font-semibold text-brand-ink/60">
@@ -239,7 +372,7 @@ export function Header() {
                               {product.name}
                             </p>
                             <p className="line-clamp-2 text-xs font-medium text-brand-ink/55">
-                              {product.description?.trim() || product.category}
+                              {product.description?.trim() || categoryLabel(product.category)}
                             </p>
                           </div>
                           <span className="shrink-0 text-sm font-bold text-brand-green">
@@ -252,36 +385,9 @@ export function Header() {
                 )}
               </div>
             )}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <IconBtn
-              label="Favorieten"
-              badge={
-                favoriteCount > 0
-                  ? String(favoriteCount > 99 ? "99+" : favoriteCount)
-                  : undefined
-              }
-              onClick={openFavorites}
-            >
-              <Heart className={`h-5 w-5 ${favoriteCount > 0 ? "fill-current" : ""}`} />
-            </IconBtn>
-            <IconBtn
-              label="Winkelmand"
-              badge={itemCount > 0 ? String(itemCount > 99 ? "99+" : itemCount) : undefined}
-              onClick={openCart}
-            >
-              <ShoppingBasket className="h-5 w-5" />
-            </IconBtn>
-          </div>
         </div>
 
-        {/* Nav row — horizontal scroll on phones */}
-        <nav className="-mx-4 mt-3 flex items-center gap-1 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          {NAV.map((n) => (
-            <NavLink key={n.label} item={n} className={`${navLinkClass} shrink-0`} />
-          ))}
-        </nav>
+        <TrustBanner />
       </div>
     </header>
   );
@@ -375,6 +481,75 @@ export function PaymentMethodsBadges({
   );
 }
 
+function NewsletterSignup() {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  return (
+    <div className="mt-12 border-t border-brand-cream/10 pt-8">
+      <h4 className="font-display text-lg font-black text-brand-gold">Nieuwsbrief</h4>
+      <p className="mt-2 max-w-xl text-sm font-semibold text-brand-cream/70">
+        Schrijf je in voor acties, nieuw speelgoed en extra’s.{" "}
+        <Link to="/privacy" className="text-brand-gold underline-offset-2 hover:underline">
+          Privacybeleid
+        </Link>
+      </p>
+      {status === "done" ? (
+        <p className="mt-4 text-sm font-bold text-brand-gold" role="status">
+          {message}
+        </p>
+      ) : (
+        <form
+          className="mt-4 flex max-w-xl flex-col gap-3 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setStatus("loading");
+            setMessage("");
+            void subscribeToNewsletter(email).then((result) => {
+              if (result.ok) {
+                setStatus("done");
+                setMessage("Je bent aangemeld voor de nieuwsbrief.");
+                setEmail("");
+                return;
+              }
+              setStatus("error");
+              setMessage(result.error ?? "Aanmelden is even niet mogelijk.");
+            });
+          }}
+        >
+          <label className="sr-only" htmlFor="newsletter-email">
+            E-mailadres
+          </label>
+          <input
+            id="newsletter-email"
+            type="email"
+            name="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="Je e-mailadres"
+            className="min-w-0 flex-1 rounded-full border border-brand-cream/20 bg-brand-green px-4 py-2.5 text-sm font-semibold text-brand-cream placeholder:text-brand-cream/45 focus:border-brand-gold focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={status === "loading"}
+            className="inline-flex items-center justify-center rounded-full bg-brand-gold px-5 py-2.5 text-sm font-black text-brand-gold-foreground transition-colors hover:bg-brand-gold/90 disabled:opacity-60"
+          >
+            {status === "loading" ? "Bezig…" : "Aanmelden"}
+          </button>
+        </form>
+      )}
+      {status === "error" ? (
+        <p className="mt-3 text-sm font-semibold text-brand-gold" role="alert">
+          {message}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 export function Footer() {
   return (
     <footer id="contact" className="bg-brand-green-deep text-brand-cream">
@@ -437,13 +612,27 @@ export function Footer() {
             <h4 className="font-display text-lg font-black text-brand-gold">Volg ons</h4>
             <div className="mt-4 flex gap-3">
               {[
-                { Icon: Instagram, label: "Instagram" },
-                { Icon: Facebook, label: "Facebook" },
-                { Icon: Music2, label: "TikTok" },
-              ].map(({ Icon, label }) => (
+                {
+                  Icon: Instagram,
+                  label: "Instagram",
+                  href: "https://www.instagram.com/deblijeknip/",
+                },
+                {
+                  Icon: Facebook,
+                  label: "Facebook",
+                  href: "https://www.facebook.com/p/De-blije-knip-61583423251165/?locale=nl_NL",
+                },
+                {
+                  Icon: Music2,
+                  label: "TikTok",
+                  href: "https://www.tiktok.com/@deblijeknip",
+                },
+              ].map(({ Icon, label, href }) => (
                 <a
                   key={label}
-                  href="#"
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label={label}
                   className="grid h-11 w-11 place-items-center rounded-full border-2 border-brand-gold/30 text-brand-gold transition-all hover:-translate-y-0.5 hover:border-brand-gold hover:bg-brand-gold hover:text-brand-gold-foreground"
                 >
@@ -456,6 +645,8 @@ export function Footer() {
             </p>
           </div>
         </div>
+
+        <NewsletterSignup />
 
         <div className="mt-12 border-t border-brand-cream/10 pt-6">
           <PaymentMethodsBadges className="mb-6" />

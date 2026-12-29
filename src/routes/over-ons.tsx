@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronRight, Heart, Sparkles } from "lucide-react";
-import { Footer, Header, STORE_MAPS_URL, TopBar } from "@/components/site-chrome";
+import { Footer, Header, STORE_MAPS_URL } from "@/components/site-chrome";
 
 export const Route = createFileRoute("/over-ons")({
   component: OverOnsPage,
@@ -19,7 +19,6 @@ export const Route = createFileRoute("/over-ons")({
 function OverOnsPage() {
   return (
     <div className="bg-page min-h-screen text-brand-ink">
-      <TopBar />
       <Header />
       <main className="px-4 py-8 sm:px-6 lg:px-8">
         <nav className="mx-auto mb-6 flex max-w-6xl flex-wrap items-center gap-1.5 text-sm font-semibold text-brand-ink/60">

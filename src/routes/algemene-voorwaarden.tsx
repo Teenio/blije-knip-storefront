@@ -20,6 +20,16 @@ function AlgemeneVoorwaardenPage() {
           Heiligeweg 95B
           <br />
           1561 DG Krommenie
+          <br />
+          KvK: 98358073
+          <br />
+          E-mail:{" "}
+          <a
+            href="mailto:deblijeknip@hotmail.com"
+            className="font-bold text-brand-green underline-offset-2 hover:underline"
+          >
+            deblijeknip@hotmail.com
+          </a>
         </p>
       </PolicySection>
 

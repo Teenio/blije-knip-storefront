@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Footer, Header, TopBar } from "@/components/site-chrome";
+import { Footer, Header } from "@/components/site-chrome";
 
 export function PolicyPageShell({
   title,
@@ -10,7 +10,6 @@ export function PolicyPageShell({
 }) {
   return (
     <div className="bg-page min-h-screen text-brand-ink">
-      <TopBar />
       <Header />
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <h1 className="font-display text-3xl font-black text-brand-green sm:text-4xl">
