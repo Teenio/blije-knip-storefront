@@ -203,6 +203,15 @@ function AssortimentPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [badge, merk, sort, q, categorieKey, leeftijdKey, search.min, search.max]);
 
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileFiltersOpen]);
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);

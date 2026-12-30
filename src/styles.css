@@ -99,8 +99,14 @@ html {
       radial-gradient(ellipse 70% 50% at 95% 5%, oklch(0.93 0.06 85 / 0.9), transparent 55%),
       radial-gradient(ellipse 65% 45% at 50% 105%, oklch(0.94 0.045 40 / 0.75), transparent 55%),
       radial-gradient(ellipse 40% 35% at 75% 60%, oklch(0.95 0.035 160 / 0.45), transparent 70%);
-    background-attachment: fixed;
+    background-attachment: scroll;
     background-repeat: no-repeat;
+  }
+
+  @media (min-width: 640px) {
+    body {
+      background-attachment: fixed;
+    }
   }
 
   h1, h2, h3, h4 {

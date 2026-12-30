@@ -5,7 +5,6 @@ import {
   Clock,
   Instagram,
   Facebook,
-  Music2,
   Mail,
   Search,
   Heart,
@@ -191,7 +190,7 @@ export function Header() {
 
   useEffect(() => {
     if (!suggestionsOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (!searchWrapRef.current?.contains(e.target as Node)) {
         setSuggestionsOpen(false);
       }
@@ -199,10 +198,10 @@ export function Header() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSuggestionsOpen(false);
     };
-    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
-      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [suggestionsOpen]);
@@ -231,7 +230,7 @@ export function Header() {
                 aria-label="Menu"
                 aria-expanded={menuOpen}
                 onClick={() => setMenuOpen(true)}
-                className="grid h-9 w-9 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft sm:h-10 sm:w-10"
+                className="grid h-11 w-11 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft sm:h-10 sm:w-10"
               >
                 <Menu className="h-5 w-5" />
               </button>
@@ -409,7 +408,7 @@ function IconBtn({
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="relative grid h-9 w-9 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft sm:h-10 sm:w-10"
+      className="relative grid h-11 w-11 place-items-center rounded-full text-brand-green transition-colors hover:bg-brand-green-soft sm:h-10 sm:w-10"
     >
       {children}
       {badge && (
@@ -550,6 +549,19 @@ function NewsletterSignup() {
   );
 }
 
+function TikTokIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden
+      className={className}
+      fill="currentColor"
+    >
+      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.2a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.75a8.18 8.18 0 0 0 4.76 1.52V6.84a4.84 4.84 0 0 1-1-.15z" />
+    </svg>
+  );
+}
+
 export function Footer() {
   return (
     <footer id="contact" className="bg-brand-green-deep text-brand-cream">
@@ -623,7 +635,7 @@ export function Footer() {
                   href: "https://www.facebook.com/p/De-blije-knip-61583423251165/?locale=nl_NL",
                 },
                 {
-                  Icon: Music2,
+                  Icon: TikTokIcon,
                   label: "TikTok",
                   href: "https://www.tiktok.com/@deblijeknip",
                 },

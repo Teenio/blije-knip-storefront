@@ -4,3 +4,5 @@ docker build --build-arg VITE_SHOPIFY_STORE_DOMAIN="$VITE_SHOPIFY_STORE_DOMAIN" 
 # then set image: deknip:<that tag> in /docker/de_knip/docker-compose.yml and run:
 
 cd /docker/de_knip && docker compose -f docker-compose.yml up -d --force-recreate
+
+/root/deploy-deknip.sh

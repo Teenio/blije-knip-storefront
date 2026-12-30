@@ -7,6 +7,8 @@ import {
   useMemo,
   useRef,
   useState,
+  type MouseEvent,
+  type PointerEvent,
   type ReactElement,
   type ReactNode,
 } from "react";
@@ -108,16 +110,28 @@ const HERO_SLIDES = [
 ] as const;
 
 const HERO_PRODUCT_HANDLE = "woody-speelstad-blokken-etc-in-ton";
+const HERO_SWIPE_THRESHOLD = 40;
+const HERO_BLANK_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
 const heroLinkClass =
-  "relative flex flex-col sm:block sm:min-h-[32rem] lg:min-h-[min(72vh,38rem)]";
+  "relative flex touch-pan-y select-none flex-col sm:block sm:min-h-[32rem] lg:min-h-[min(72vh,38rem)]";
 
 function HeroSlideLink({
   slide,
   children,
+  onClick,
+  onPointerDown,
+  onPointerUp,
+  onPointerCancel,
 }: {
   slide: (typeof HERO_SLIDES)[number];
   children: ReactNode;
+  onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
+  onPointerDown?: (e: PointerEvent<HTMLAnchorElement>) => void;
+  onPointerUp?: (e: PointerEvent<HTMLAnchorElement>) => void;
+  onPointerCancel?: (e: PointerEvent<HTMLAnchorElement>) => void;
 }) {
+  const swipeProps = { onClick, onPointerDown, onPointerUp, onPointerCancel };
+
   if (slide.goldOverlay) {
     return (
       <Link
@@ -125,6 +139,8 @@ function HeroSlideLink({
         search={{ categorie: ["Bordspellen"] }}
         aria-label={slide.headline}
         className={heroLinkClass}
+        draggable={false}
+        {...swipeProps}
       >
         {children}
       </Link>
@@ -137,6 +153,8 @@ function HeroSlideLink({
       params={{ id: HERO_PRODUCT_HANDLE }}
       aria-label={slide.headline}
       className={heroLinkClass}
+      draggable={false}
+      {...swipeProps}
     >
       {children}
     </Link>
@@ -150,6 +168,8 @@ function HeroBanner() {
   const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   const slide = HERO_SLIDES[index] ?? HERO_SLIDES[0];
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -171,6 +191,42 @@ function HeroBanner() {
     setIndex((next + HERO_SLIDES.length) % HERO_SLIDES.length);
   };
 
+  const onHeroPointerDown = (e: PointerEvent<HTMLAnchorElement>) => {
+    setPaused(true);
+    pointerStart.current = { x: e.clientX, y: e.clientY };
+    swiped.current = false;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Some pointers cannot be captured; swipe still uses start and end coordinates.
+    }
+  };
+
+  const onHeroPointerUp = (e: PointerEvent<HTMLAnchorElement>) => {
+    const start = pointerStart.current;
+    pointerStart.current = null;
+    setPaused(false);
+    if (!start || HERO_SLIDES.length < 2) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) < HERO_SWIPE_THRESHOLD || Math.abs(dx) <= Math.abs(dy)) return;
+    swiped.current = true;
+    if (dx < 0) go(index + 1);
+    else go(index - 1);
+  };
+
+  const onHeroPointerCancel = () => {
+    pointerStart.current = null;
+    setPaused(false);
+  };
+
+  const onHeroClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!swiped.current) return;
+    e.preventDefault();
+    e.stopPropagation();
+    swiped.current = false;
+  };
+
   return (
     <section className="relative overflow-hidden border-b border-brand-green/10 bg-transparent">
       <SectionAccents items={ACCENTS_HERO_SHELL} />
@@ -184,18 +240,27 @@ function HeroBanner() {
           onPointerDown={() => setPaused(true)}
           onPointerUp={() => setPaused(false)}
         >
-          <HeroSlideLink slide={slide}>
-          {/* Desktop scenes */}
+          <HeroSlideLink
+            slide={slide}
+            onClick={onHeroClick}
+            onPointerDown={onHeroPointerDown}
+            onPointerUp={onHeroPointerUp}
+            onPointerCancel={onHeroPointerCancel}
+          >
+          {/* Desktop scenes — skipped on phones so the unused crop is not downloaded */}
           {HERO_SLIDES.map((s, i) => (
-            <img
-              key={s.id}
-              src={s.image}
-              alt=""
-              aria-hidden
-              className={`pointer-events-none absolute inset-0 hidden h-full w-full object-cover transition-opacity duration-700 sm:block ${s.imagePosition} ${
-                i === index ? "opacity-100" : "opacity-0"
-              } ${i === index && s.floatScene && !reduceMotion ? "motion-safe:animate-[heroSceneFloat_7s_ease-in-out_infinite]" : ""}`}
-            />
+            <picture key={s.id}>
+              <source media="(max-width: 639px)" srcSet={HERO_BLANK_PIXEL} />
+              <img
+                src={s.image}
+                alt=""
+                aria-hidden
+                draggable={false}
+                className={`pointer-events-none absolute inset-0 hidden h-full w-full object-cover transition-opacity duration-700 sm:block ${s.imagePosition} ${
+                  i === index ? "opacity-100" : "opacity-0"
+                } ${i === index && s.floatScene && !reduceMotion ? "motion-safe:animate-[heroSceneFloat_7s_ease-in-out_infinite]" : ""}`}
+              />
+            </picture>
           ))}
           <span className="sr-only">Speelgoed van De Blije Knip</span>
 
@@ -287,15 +352,18 @@ function HeroBanner() {
           {/* Mobile image band */}
           <div className="relative aspect-[5/4] w-full shrink-0 sm:hidden">
             {HERO_SLIDES.map((s, i) => (
-              <img
-                key={s.id}
-                src={s.mobileImage}
-                alt=""
-                aria-hidden
-                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${s.mobileImagePosition} ${
-                  i === index ? "opacity-100" : "opacity-0"
-                }`}
-              />
+              <picture key={s.id}>
+                <source media="(min-width: 640px)" srcSet={HERO_BLANK_PIXEL} />
+                <img
+                  src={s.mobileImage}
+                  alt=""
+                  aria-hidden
+                  draggable={false}
+                  className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${s.mobileImagePosition} ${
+                    i === index ? "opacity-100" : "opacity-0"
+                  }`}
+                />
+              </picture>
             ))}
             <Heart
               aria-hidden
@@ -518,7 +586,7 @@ function Carousel({
       id={id}
       className="relative scroll-mt-28 overflow-hidden px-4 py-12 sm:px-6 sm:py-16 lg:px-8"
       onMouseEnter={pause}
-      onMouseLeave={resume}
+      onMouseLeave={resumeSoon}
     >
       {accents ? <SectionAccents items={accents} /> : null}
       <div className="relative z-10 mx-auto max-w-7xl">
@@ -554,6 +622,7 @@ function Carousel({
           ref={ref}
           onPointerDown={pause}
           onPointerUp={resumeSoon}
+          onPointerCancel={resumeSoon}
           className={`-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 ${
             isMarquee
               ? "snap-none scroll-auto"

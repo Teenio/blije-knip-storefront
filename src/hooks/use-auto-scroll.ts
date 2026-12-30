@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 
 const AUTO_MS = 4000;
 const RESUME_MS = 5000;
@@ -24,6 +24,9 @@ export function useAutoScroll(
   const pxPerFrame = options?.pxPerFrame ?? MARQUEE_PX_PER_FRAME;
   const loop = options?.loop ?? false;
   const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const marqueeRaf = useRef(0);
+  const resumeTimer = useRef<number | null>(null);
   const [inView, setInView] = useState(false);
   const [docVisible, setDocVisible] = useState(
     () => typeof document === "undefined" || document.visibilityState === "visible",
@@ -63,13 +66,16 @@ export function useAutoScroll(
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     if (mode === "marquee") {
-      let raf = 0;
       const tick = () => {
+        if (pausedRef.current) {
+          marqueeRaf.current = 0;
+          return;
+        }
         const el = ref.current;
         if (el) {
           const max = el.scrollWidth - el.clientWidth;
           if (max <= 0) {
-            raf = window.requestAnimationFrame(tick);
+            marqueeRaf.current = window.requestAnimationFrame(tick);
             return;
           }
           const next = el.scrollLeft + pxPerFrame;
@@ -80,10 +86,13 @@ export function useAutoScroll(
             el.scrollLeft = next >= max - 1 ? 0 : next;
           }
         }
-        raf = window.requestAnimationFrame(tick);
+        marqueeRaf.current = window.requestAnimationFrame(tick);
       };
-      raf = window.requestAnimationFrame(tick);
-      return () => window.cancelAnimationFrame(raf);
+      marqueeRaf.current = window.requestAnimationFrame(tick);
+      return () => {
+        window.cancelAnimationFrame(marqueeRaf.current);
+        marqueeRaf.current = 0;
+      };
     }
 
     const id = window.setInterval(() => {
@@ -102,10 +111,33 @@ export function useAutoScroll(
   }, [enabled, paused, inView, docVisible, intervalMs, mode, pxPerFrame, loop, ref]);
 
   return {
-    pause: () => setPaused(true),
-    resume: () => setPaused(false),
+    pause: () => {
+      pausedRef.current = true;
+      if (resumeTimer.current != null) {
+        window.clearTimeout(resumeTimer.current);
+        resumeTimer.current = null;
+      }
+      if (marqueeRaf.current) {
+        window.cancelAnimationFrame(marqueeRaf.current);
+        marqueeRaf.current = 0;
+      }
+      setPaused(true);
+    },
+    resume: () => {
+      if (resumeTimer.current != null) {
+        window.clearTimeout(resumeTimer.current);
+        resumeTimer.current = null;
+      }
+      pausedRef.current = false;
+      setPaused(false);
+    },
     resumeSoon: () => {
-      window.setTimeout(() => setPaused(false), RESUME_MS);
+      if (resumeTimer.current != null) window.clearTimeout(resumeTimer.current);
+      resumeTimer.current = window.setTimeout(() => {
+        resumeTimer.current = null;
+        pausedRef.current = false;
+        setPaused(false);
+      }, RESUME_MS);
     },
   };
 }

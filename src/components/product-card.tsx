@@ -64,7 +64,7 @@ export function ProductCard({ product, className = "" }: { product: Product; cla
             key={src}
             src={src}
             alt={name}
-            loading={i === 0 ? "lazy" : "eager"}
+            loading={i === 0 ? "eager" : "lazy"}
             className={`absolute inset-0 h-full w-full object-contain p-3 transition-opacity duration-500 ${
               i === index ? (inStock ? "opacity-100" : "opacity-50") : "opacity-0"
             }`}

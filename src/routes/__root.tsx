@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -82,7 +82,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "De Blije Knip — Speelgoedwinkel in Krommenie" },
       {
         name: "description",
@@ -153,6 +153,7 @@ function RootComponent() {
 
 function CookieNotice() {
   const [visible, setVisible] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     try {
@@ -162,13 +163,33 @@ function CookieNotice() {
     }
   }, []);
 
+  useLayoutEffect(() => {
+    if (!visible) {
+      document.body.style.paddingBottom = "";
+      return;
+    }
+    const bar = barRef.current;
+    if (!bar) return;
+    const sync = () => {
+      document.body.style.paddingBottom = `${bar.offsetHeight}px`;
+    };
+    sync();
+    const observer = new ResizeObserver(sync);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      document.body.style.paddingBottom = "";
+    };
+  }, [visible]);
+
   if (!visible) return null;
 
   return (
     <div
+      ref={barRef}
       role="dialog"
       aria-label="Cookiemelding"
-      className="fixed inset-x-0 bottom-0 z-[80] border-t border-brand-green/15 bg-brand-cream/95 px-4 py-3 shadow-[0_-8px_30px_-18px_rgba(42,74,52,0.45)] backdrop-blur-sm sm:px-6"
+      className="fixed inset-x-0 bottom-0 z-[80] border-t border-brand-green/15 bg-brand-cream/95 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_30px_-18px_rgba(42,74,52,0.45)] backdrop-blur-sm sm:px-6"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm font-semibold text-brand-ink">
